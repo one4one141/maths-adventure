@@ -236,6 +236,7 @@ $("updateApp").addEventListener("click",async()=>{
   const registration=swRegistration||await navigator.serviceWorker.getRegistration("./");
   if(!registration)throw new Error("MineMath's offline service is not ready yet. Reload the page and try again.");
   swRegistration=registration;
+  const previousController=navigator.serviceWorker.controller;
   let foundUpdate=false;
   const onUpdateFound=()=>{foundUpdate=true;status.textContent="A new version was found. Installing it now…";button.textContent="Installing…";};
   registration.addEventListener("updatefound",onUpdateFound,{once:true});
@@ -257,8 +258,8 @@ $("updateApp").addEventListener("click",async()=>{
    button.textContent="Check again";toast("MineMath is up to date.");
   }else{
    status.textContent="Update installed. Refreshing…";
-   if(navigator.serviceWorker.controller){navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload(),{once:true});}
-   else{location.reload();}
+   if(!previousController||navigator.serviceWorker.controller!==previousController){location.reload();}
+   else{navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload(),{once:true});}
   }
  }catch(error){
   status.textContent=error.message||"Could not check for updates. Please try again.";
