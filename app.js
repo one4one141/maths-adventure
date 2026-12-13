@@ -209,6 +209,37 @@ function nextActivity(){
 }
 function showGame(){if(!dayData().unlocked&&dayProgress()<20){toast("Complete all 20 activities to open this world.");return;}dayData().unlocked=true;save();$("mainContent").classList.add("hidden");$("activityView").classList.add("hidden");$("gameView").classList.remove("hidden");renderAdventure();renderWorld();window.scrollTo(0,0);}
 
+
+let voxelGL=null,voxelProgram=null,voxelBuffer=null,voxelCanvas=null;
+function voxelInit(){
+ if(voxelGL)return true;voxelCanvas=$("voxelCanvas");if(!voxelCanvas)return false;
+ try{const gl=voxelCanvas.getContext("webgl",{alpha:false,antialias:true})||voxelCanvas.getContext("experimental-webgl");if(!gl)return false;voxelGL=gl;
+ const vs=gl.createShader(gl.VERTEX_SHADER),fs=gl.createShader(gl.FRAGMENT_SHADER);
+ gl.shaderSource(vs,"attribute vec3 aPosition;attribute vec3 aColor;uniform mat4 uMVP;varying vec3 vColor;void main(){gl_Position=uMVP*vec4(aPosition,1.0);vColor=aColor;}");
+ gl.shaderSource(fs,"precision mediump float;varying vec3 vColor;void main(){gl_FragColor=vec4(vColor,1.0);}");
+ gl.compileShader(vs);gl.compileShader(fs);if(!gl.getShaderParameter(vs,gl.COMPILE_STATUS)||!gl.getShaderParameter(fs,gl.COMPILE_STATUS))throw Error("Shader compile failed");
+ voxelProgram=gl.createProgram();gl.attachShader(voxelProgram,vs);gl.attachShader(voxelProgram,fs);gl.linkProgram(voxelProgram);if(!gl.getProgramParameter(voxelProgram,gl.LINK_STATUS))throw Error("Shader link failed");
+ voxelBuffer=gl.createBuffer();gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);return true;
+ }catch(e){voxelGL=null;voxelCanvas.classList.add("voxel-fallback");return false;}
+}
+function matPerspective(fov,aspect,near,far){const f=1/Math.tan(fov/2),nf=1/(near-far);return [f/aspect,0,0,0,0,f,0,0,0,0,(far+near)*nf,-1,0,0,2*far*near*nf,0];}
+function matLookAt(eye,center,up){const norm=v=>{const l=Math.hypot(...v)||1;return v.map(n=>n/l)},sub=(a,b)=>a.map((n,i)=>n-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],z=norm(sub(eye,center)),x=norm(cross(up,z)),y=cross(z,x);return [x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-x.reduce((s,v,i)=>s+v*eye[i],0),-y.reduce((s,v,i)=>s+v*eye[i],0),-z.reduce((s,v,i)=>s+v*eye[i],0),1];}
+function matMultiply(a,b){const o=new Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o;}
+function drawVoxelWorld(){
+ if(!voxelInit())return;const gl=voxelGL,canvas=voxelCanvas,rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,1.6),w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+ gl.viewport(0,0,w,h);gl.clearColor(.61,.79,.86,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const p=state.adventure.player||{x:0,y:0},px=p.x-3.5,pz=p.y-2.5,view=matLookAt([px+7.8,8.5,pz+10.5],[px,0,pz],[0,1,0]),proj=matPerspective(Math.PI/3,w/h,.1,80),mvp=matMultiply(proj,view),verts=[];
+ const shade=[[.83,.91,.72],[.62,.78,.51],[.48,.65,.42],[.73,.85,.61],[.67,.81,.55],[.56,.73,.47]];
+ function cube(x,y,z,sx,sy,sz,color){const [r,g,b]=color,x0=x-sx/2,x1=x+sx/2,y0=y-sy/2,y1=y+sy/2,z0=z-sz/2,z1=z+sz/2,faces=[[[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]],[[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]],[[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0]],[[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]],[[x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1]],[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]]];faces.forEach((f,i)=>{const c=shade[i].map((v,j)=>v*color[j]);[0,1,2,0,2,3].forEach(k=>verts.push(...f[k],...c));});}
+ const patterns={meadow:["gggggggg","ggtggggg","ggggwggg","ggggggtg","gwwggggg","gggggggg"],forest:["ttggttgg","tggtttgg","ggggggtg","ttgggggg","ggtggttg","ggggtggg"],cave:["rrrrrrrr","rrcgrrrr","rgrrrcgr","rrgrrrgr","rcrrrrgr","rrrrrrrr"]}[activeRegion];
+ const base=activeRegion==="cave"?[.43,.43,.52]:activeRegion==="forest"?[.39,.59,.38]:[.48,.70,.39];
+ for(let z=0;z<6;z++)for(let x=0;x<8;x++){const t=patterns[z][x],wx=x-3.5,wz=z-2.5;cube(wx,-.16,wz,.98,.3,.98,t==="w"?[.25,.64,.78]:t==="r"?[.48,.52,.52]:base);if(t==="t"){cube(wx,.48,wz,.32,.95,.32,[.43,.28,.17]);cube(wx,1.25,wz,.95,.95,.95,[.18,.48,.27]);cube(wx,1.72,wz,.62,.65,.62,[.27,.61,.32]);}if(t==="c"){cube(wx,.27,wz,.42,.5,.42,[.36,.34,.48]);cube(wx,.78,wz,.35,.8,.35,[.54,.82,.95]);}if(t==="r")cube(wx,.25,wz,.65,.5,.65,[.48,.52,.52]);}
+ const area=adventureRegions[activeRegion],found=regionCollected(activeRegion);area.gems.forEach(([x,z])=>{if(!found.includes(x+","+z)){const wx=x-3.5,wz=z-2.5;cube(wx,.48,wz,.36,.62,.36,[.35,.86,1]);cube(wx,.82,wz,.2,.25,.2,[.83,.96,1]);}});
+ const [qx,qz]=area.quest;cube(qx-3.5,.23,qz-2.5,.48,.45,.48,[.96,.72,.25]);
+ cube(px,.82,pz,.48,.5,.42,[.94,.66,.43]);cube(px,1.14,pz,.5,.16,.43,[.38,.24,.16]);cube(px,.28,pz,.55,.62,.38,[.16,.53,.39]);cube(px-.34,.3,pz,.18,.5,.2,[.91,.62,.4]);cube(px+.34,.3,pz,.18,.5,.2,[.91,.62,.4]);cube(px-.16,-.13,pz,.2,.34,.24,[.26,.38,.53]);cube(px+.16,-.13,pz,.2,.34,.24,[.26,.38,.53]);cube(px-.1,.85,pz-.215,.055,.07,.025,[.12,.13,.14]);cube(px+.1,.85,pz-.215,.055,.07,.025,[.12,.13,.14]);
+ const data=new Float32Array(verts),stride=6;gl.useProgram(voxelProgram);gl.bindBuffer(gl.ARRAY_BUFFER,voxelBuffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);
+ const pos=gl.getAttribLocation(voxelProgram,"aPosition"),col=gl.getAttribLocation(voxelProgram,"aColor");gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,stride*4,0);gl.enableVertexAttribArray(col);gl.vertexAttribPointer(col,3,gl.FLOAT,false,stride*4,12);gl.uniformMatrix4fv(gl.getUniformLocation(voxelProgram,"uMVP"),false,new Float32Array(mvp));gl.drawArrays(gl.TRIANGLES,0,data.length/stride);
+}
 const adventureRegions={
  meadow:{name:"Sunny Meadow",emoji:"🌼",theme:"meadow",gems:[[2,1],[6,1],[4,4],[7,5]],quest:[3,4],reward:"🌻 Meadow flower"},
  forest:{name:"Whispering Forest",emoji:"🌲",theme:"forest",gems:[[1,2],[5,1],[6,4],[3,5]],quest:[6,2],reward:"🍄 Forest mushroom"},
@@ -218,61 +249,8 @@ let activeRegion="meadow",questNumbers=null;
 function regionCollected(region){return state.adventure.collected[region]||[];}
 function regionUnlocked(region){return state.adventure.unlocked.includes(region);}
 function unlockRegions(){if(state.adventure.gems>=3&&!regionUnlocked("forest"))state.adventure.unlocked.push("forest");if(state.adventure.gems>=6&&!regionUnlocked("cave"))state.adventure.unlocked.push("cave");}
-function renderAdventure(){
- const a=state.adventure,region=adventureRegions[activeRegion];unlockRegions();
- $("gemCount").textContent=a.gems;
- $("forestLock").textContent=regionUnlocked("forest")?"Unlocked":"3 gems";
- $("caveLock").textContent=regionUnlocked("cave")?"Unlocked":"6 gems";
- $("regionPicker").querySelectorAll("[data-region]").forEach(b=>{const id=b.dataset.region;b.disabled=!regionUnlocked(id);b.classList.toggle("active",id===activeRegion);b.setAttribute("aria-pressed",String(id===activeRegion));});
- $("regionName").textContent=region.name;
- const found=regionCollected(activeRegion).length;
- $("regionProgress").textContent=found+" / "+region.gems.length+" crystals found";
- const map=$("adventureMap");map.innerHTML="";map.className="adventure-map isometric-world";map.dataset.region=activeRegion;
- const player=a.player||{x:0,y:0,facing:"south"};
- const patterns={
-  meadow:["gggggggg","ggtggggg","ggggwggg","ggggggtg","gwwggggg","gggggggg"],
-  forest:["ttggttgg","tggtttgg","ggggggtg","ttgggggg","ggtggttg","ggggtggg"],
-  cave:["rrrrrrrr","rrcgrrrr","rgrrrcgr","rrgrrrgr","rcrrrrgr","rrrrrrrr"]
- }[region.theme];
- const terrainInfo={g:["ground-tile",""],t:["tree-tile","🌳"],w:["water-tile","💧"],r:["rock-tile","🪨"],c:["crystal-tile","✨"]};
- for(let y=0;y<6;y++)for(let x=0;x<8;x++){
-  const key=x+","+y,cell=document.createElement("button"),gem=region.gems.some(p=>p[0]===x&&p[1]===y)&&!regionCollected(activeRegion).includes(key),quest=region.quest[0]===x&&region.quest[1]===y;
-  const tile=patterns[y][x],info=terrainInfo[tile]||terrainInfo.g;
-  cell.type="button";cell.className="map-tile iso-tile "+info[0];
-  cell.style.left="calc(50% + "+((x-y)*34-36)+"px)";
-  cell.style.top=(76+(x+y)*19)+"px";
-  cell.style.zIndex=String(10+x+y);
-  let symbol=info[1];if(gem)symbol="💎";if(quest)symbol="🧩";
-  const isPlayer=player.x===x&&player.y===y;
-  cell.setAttribute("aria-label",isPlayer?"Your explorer":gem?"Crystal to collect":quest?"Maths quest marker":tile==="w"?"Water tile":tile==="t"?"Tree tile":tile==="r"?"Rock tile":"Ground tile");
-  if(isPlayer){
-   cell.classList.add("player-tile");
-   cell.innerHTML='<span class="explorer-avatar facing-'+(player.facing||"south")+'" aria-hidden="true"><i class="avatar-shadow"></i><i class="avatar-body"><i class="avatar-head"><i class="avatar-hair"></i><i class="avatar-eyes"></i><i class="avatar-smile"></i></i><i class="avatar-torso"></i><i class="avatar-arm arm-left"></i><i class="avatar-arm arm-right"></i><i class="avatar-leg leg-left"></i><i class="avatar-leg leg-right"></i></i></span>';
-  }else{
-   cell.innerHTML=symbol?'<span class="tile-object" aria-hidden="true">'+symbol+'</span>':'<span class="tile-sparkle" aria-hidden="true"></span>';
-   cell.addEventListener("click",()=>{const dx=x-player.x,dy=y-player.y;if(!dx&&!dy)return;moveExplorer(Math.sign(dx),Math.sign(dy));});
-  }
-  map.append(cell);
- }
- const completed=a.completedQuests.includes(activeRegion);
- $("questStatus").textContent=completed?"Quest complete — "+region.reward+" earned!":"Solve this area's challenge to earn 2 crystals.";
- $("startQuest").textContent=completed?"Quest completed":"Start quest";$("startQuest").disabled=completed;
- $("questChallenge").classList.add("hidden");$("questChallenge").classList.remove("quest-success");
- const costs={mushroom:3,lantern:6,portal:8};$("blockPicker").querySelectorAll("[data-block]").forEach(button=>{const cost=costs[button.dataset.block];button.disabled=!!cost&&a.gems<cost;});
-}
-function moveExplorer(dx,dy){
- const player=state.adventure.player||{x:0,y:0,facing:"south"};
- const nextX=Math.max(0,Math.min(7,player.x+dx)),nextY=Math.max(0,Math.min(5,player.y+dy));
- if(nextX===player.x&&nextY===player.y)return;
- player.facing=Math.abs(dx)>Math.abs(dy)?(dx>0?"east":"west"):Math.abs(dy)>0?(dy>0?"south":"north"):player.facing;
- player.x=nextX;player.y=nextY;state.adventure.player=player;
- const region=adventureRegions[activeRegion],key=player.x+","+player.y;
- if(region.gems.some(p=>p[0]===player.x&&p[1]===player.y)&&!regionCollected(activeRegion).includes(key)){
-  state.adventure.collected[activeRegion]=[...regionCollected(activeRegion),key];state.adventure.gems++;unlockRegions();toast("You found a crystal! 💎");
- }
- save();renderAdventure();
- const avatar=$("adventureMap").querySelector(".explorer-avatar");if(avatar){avatar.classList.add("walking");setTimeout(()=>avatar.classList.remove("walking"),360);}
-}
+function renderAdventure(){const a=state.adventure,region=adventureRegions[activeRegion];unlockRegions();$("gemCount").textContent=a.gems;$("forestLock").textContent=regionUnlocked("forest")?"Unlocked":"3 gems";$("caveLock").textContent=regionUnlocked("cave")?"Unlocked":"6 gems";$("regionPicker").querySelectorAll("[data-region]").forEach(b=>{const id=b.dataset.region;b.disabled=!regionUnlocked(id);b.classList.toggle("active",id===activeRegion);b.setAttribute("aria-pressed",String(id===activeRegion));});$("regionName").textContent=region.name;$("regionProgress").textContent=regionCollected(activeRegion).length+" / "+region.gems.length+" crystals found";drawVoxelWorld();const done=a.completedQuests.includes(activeRegion);$("questStatus").textContent=done?"Quest complete — "+region.reward+" earned!":"Solve this area's challenge to earn 2 crystals.";$("startQuest").textContent=done?"Quest completed":"Start quest";$("startQuest").disabled=done;$("questChallenge").classList.add("hidden");$("questChallenge").classList.remove("quest-success");const costs={mushroom:3,lantern:6,portal:8};$("blockPicker").querySelectorAll("[data-block]").forEach(b=>{const cost=costs[b.dataset.block];b.disabled=!!cost&&a.gems<cost;});}
+function moveExplorer(dx,dy){const p=state.adventure.player||{x:0,y:0},nx=Math.max(0,Math.min(7,p.x+dx)),ny=Math.max(0,Math.min(5,p.y+dy));if(nx===p.x&&ny===p.y)return;p.x=nx;p.y=ny;state.adventure.player=p;const r=adventureRegions[activeRegion],key=p.x+","+p.y;if(r.gems.some(v=>v[0]===p.x&&v[1]===p.y)&&!regionCollected(activeRegion).includes(key)){state.adventure.collected[activeRegion]=[...regionCollected(activeRegion),key];state.adventure.gems++;unlockRegions();toast("You found a crystal! 💎");}save();renderAdventure();}
 function startMathQuest(){
  if(state.adventure.completedQuests.includes(activeRegion))return;
  const age=state.age;let x,y,prompt,answer;
@@ -291,7 +269,7 @@ function checkMathQuest(){
   $("questChallenge").classList.remove("hidden");$("questChallenge").classList.add("quest-success");toast("Maths quest complete! 2 crystals collected.");
  }else{$("questFeedback").textContent="Not quite. Try again, or use the hint in your head: break it into smaller steps.";}
 }
-function selectRegion(region){if(!regionUnlocked(region)){toast("Find more crystals to unlock this area.");return;}activeRegion=region;state.adventure.player={x:0,y:0,facing:"south"};save();renderAdventure();}
+function selectRegion(region){if(!regionUnlocked(region)){toast("Find more crystals to unlock this area.");return;}activeRegion=region;state.adventure.player={x:0,y:0};save();renderAdventure();}
 
 function renderWorld(){const area=$("builderWorld");area.innerHTML="";const icons={grass:"🌿",dirt:"🟫",stone:"🪨",water:"💧",sand:"🏖️",tree:"🌳",flower:"🌼",crystal:"💎",path:"🟨",mushroom:"🍄",lantern:"🏮",portal:"🌀"};state.world.forEach((block,i)=>{const b=document.createElement("button");b.type="button";b.className="build-cell "+(block||"empty");b.textContent=icons[block]||"";b.setAttribute("aria-label",`Square ${i+1}: ${block||"empty"}`);b.title=`Square ${i+1}: ${block||"empty"}`;b.addEventListener("click",()=>{state.world[i]=chosenBlock==="erase"?"":chosenBlock;save();renderWorld();});area.append(b);});const placed=state.world.filter(Boolean).length;$("worldCount").textContent=`${placed} blocks placed · ${100-placed} spaces free`;$("blockPicker").querySelectorAll("[data-block]").forEach(button=>{const costs={mushroom:3,lantern:6,portal:8};const locked=!!costs[button.dataset.block]&&state.adventure.gems<costs[button.dataset.block];button.disabled=locked;button.title=locked?"Unlock with "+costs[button.dataset.block]+" crystals":button.textContent.trim();});}
 function applySettings(){document.body.classList.toggle("soft-mode",!!state.settings.softMode);document.body.classList.toggle("large-text",!!state.settings.largeText);document.body.classList.toggle("reduce-motion",!!state.settings.reduceMotion);$("softMode").checked=!!state.settings.softMode;$("largeText").checked=!!state.settings.largeText;$("reduceMotion").checked=!!state.settings.reduceMotion;$("readAloud").checked=!!state.settings.readAloud;$("soundEffects").checked=!!state.settings.soundEffects;}
@@ -308,7 +286,7 @@ $("explainButton").addEventListener("click",()=>{showFeedback(currentQuestion.ex
 $("rewardLock").addEventListener("click",showGame);$("gameHome").addEventListener("click",()=>{$("gameView").classList.add("hidden");$("mainContent").classList.remove("hidden");renderDashboard();});
 
 $("regionPicker").addEventListener("click",e=>{const b=e.target.closest("[data-region]");if(b)selectRegion(b.dataset.region);});
-window.addEventListener("keydown",e=>{if($("gameView").classList.contains("hidden")||!$("questChallenge").classList.contains("hidden")||e.target.matches("input,textarea,select"))return;const moves={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};if(moves[e.key]){e.preventDefault();moveExplorer(...moves[e.key]);}});
+window.addEventListener("keydown",e=>{if($("gameView").classList.contains("hidden")||!$("questChallenge").classList.contains("hidden")||e.target.matches("input,textarea,select"))return;const moves={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0],W:[0,-1],S:[0,1],A:[-1,0],D:[1,0]};if(moves[e.key]){e.preventDefault();moveExplorer(...moves[e.key]);}});
 $("gameView").querySelector(".move-controls").addEventListener("click",e=>{const b=e.target.closest("[data-move]");if(!b)return;const moves={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};moveExplorer(...moves[b.dataset.move]);});
 $("startQuest").addEventListener("click",startMathQuest);$("checkQuest").addEventListener("click",checkMathQuest);
 $("questAnswer").addEventListener("keydown",e=>{if(e.key==="Enter")checkMathQuest();});
