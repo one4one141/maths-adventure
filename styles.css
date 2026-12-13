@@ -281,3 +281,59 @@ body.reduce-motion .explorer-avatar.walking .avatar-body,body.reduce-motion .exp
 .voxel-hint{margin:8px 0 0;text-align:center;color:#315947;font-size:12px;font-weight:800}
 .voxel-canvas.voxel-fallback{background:linear-gradient(145deg,#b9e3ee,#dcefd8 45%,#9dc77e)}
 @media(max-width:600px){.voxel-canvas{height:320px;border-width:2px}.explore-scene{padding:9px}}
+
+/* Friendlier, clearer learning activity layout — v12 */
+.activity-view{max-width:820px;margin:22px auto 46px}
+.activity-top{gap:10px}
+.activity-progress-label{font-size:14px}
+.activity-progress-label #activityStep{color:#345c4b;background:#eaf4eb;padding:8px 12px;border-radius:12px}
+.activity-progress-label #activityTopic{font-size:12px;padding:8px 12px;background:#f2f5fb;color:#50677b;border-radius:12px}
+.activity-track{height:11px;margin:0 0 20px;background:#e7eee8;border:1px solid #dbe7dc}
+.activity-track div{background:linear-gradient(90deg,#70b77c,#b4d77e)}
+.activity-card{padding:clamp(20px,4vw,38px);text-align:left;background:linear-gradient(180deg,#fff 0%,#fcfefa 100%)}
+.question-heading{display:flex;align-items:center;justify-content:center;gap:16px;margin:0 auto 22px;max-width:620px;text-align:left}
+.question-heading .activity-badge{flex:0 0 66px;margin:0;width:66px;height:66px;border-radius:20px;background:#edf6e9;box-shadow:inset 0 -4px #dcebd7}
+.question-heading-copy{min-width:0}
+.question-heading-copy .eyebrow{margin:0 0 5px;font-size:11px}
+.activity-card h1{font-size:clamp(25px,4vw,34px);line-height:1.2;letter-spacing:-.6px;margin:0;color:#263f36}
+.question-prompt-wrap,.question-visual-wrap,.question-answer-wrap{max-width:650px;margin:0 auto 16px;padding:19px 21px;border:1px solid #e2ebe4;border-radius:18px;background:#f8fbf7}
+.content-label{display:block;margin-bottom:9px;font-size:11px;font-weight:900;letter-spacing:1.1px;color:#54806a}
+.question-prompt{font-size:clamp(18px,2.4vw,21px);line-height:1.65;color:#334b40;margin:0;max-width:none;font-weight:700}
+.question-visual-wrap{background:#f5f9fc;border-color:#e1eaf0}
+.question-visual-wrap .content-label{color:#648099}
+.visual-area{min-height:72px;margin:8px auto 0;gap:10px}
+.question-answer-wrap{background:#fffaf0;border-color:#f0e6cf;margin-bottom:0}
+.question-answer-wrap .content-label{color:#92713a}
+.answer-area{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:8px auto 0}
+.answer-instruction{width:100%;margin:0 0 5px;text-align:center;color:#66766b;font-size:14px;font-weight:700}
+.answer-option{min-width:100px;min-height:62px;padding:14px 22px;background:#fff;border:2px solid #dfe8df;border-radius:15px;font-size:22px;color:#2c493b;box-shadow:0 3px 0 #e8eee7}
+.answer-option:hover,.answer-option.chosen{border-color:#4c9a70;background:#edf8ef;box-shadow:0 0 0 3px #4c9a7020}
+.answer-input{max-width:340px;min-height:62px;padding:15px 18px;background:#fff;border:2px solid #dce7dd;border-radius:15px;text-align:center;font-size:22px;font-weight:800;color:#263f36}
+.answer-input::placeholder{font-size:16px;font-weight:600;color:#91a096}
+.hint-area{max-width:650px;margin:16px auto 0;text-align:center}
+.hint-button{padding:11px 16px;border-radius:12px;background:#fff6df;border:1px solid #f0e0b4;color:#735d2c}
+.hint-text{font-size:15px;line-height:1.6;text-align:left;background:#fff9e9;border-color:#f0e2bb;color:#5d512f}
+.feedback{font-size:16px;line-height:1.55;text-align:center;padding:16px 18px}
+.activity-actions{max-width:650px;margin:18px auto 0;gap:12px}
+.activity-actions button{min-height:54px;font-size:15px}
+.activity-actions .secondary-button{background:#f0f4f7;color:#466176;border-color:#dce6ed}
+.activity-view>.gentle-note{max-width:650px;margin:15px auto;text-align:center;line-height:1.6}
+@media(max-width:600px){
+ .activity-view{margin:12px auto 32px}
+ .activity-top{margin-bottom:12px}
+ .activity-progress-label{gap:5px;font-size:12px}
+ .activity-progress-label #activityStep,.activity-progress-label #activityTopic{padding:7px 9px}
+ .activity-card{padding:18px 12px}
+ .question-heading{justify-content:flex-start;gap:12px;margin-bottom:17px;padding:0 4px}
+ .question-heading .activity-badge{flex-basis:54px;width:54px;height:54px;font-size:27px;border-radius:16px}
+ .activity-card h1{font-size:25px}
+ .question-prompt-wrap,.question-visual-wrap,.question-answer-wrap{padding:15px 13px;border-radius:15px;margin-bottom:12px}
+ .question-prompt{font-size:18px;line-height:1.55}
+ .answer-option{min-width:calc(50% - 6px);flex:1;min-height:58px;padding:11px 12px;font-size:20px}
+ .answer-input{max-width:none;min-height:60px;font-size:21px}
+ .activity-actions{flex-direction:column}
+ .activity-actions>*{width:100%;flex:initial}
+ .activity-actions .secondary-button{order:0}
+ .activity-actions .primary-button{order:1}
+}
+@media(prefers-reduced-motion:reduce){.answer-option,.activity-actions button{transition:none!important}}
