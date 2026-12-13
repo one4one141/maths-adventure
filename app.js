@@ -4,7 +4,7 @@ const $ = (id) => document.getElementById(id);
 const STORE = "mathsAdventure.v1";
 const todayKey = () => new Date().toLocaleDateString("en-CA");
 const defaultState = {age:"7-11",days:{},settings:{softMode:false,largeText:false,reduceMotion:false,readAloud:false,soundEffects:false},world:Array(24).fill("")};
-let state = loadState(), activeDate = todayKey(), monthCursor = new Date(), currentIndex = 0, currentQuestion = null, selectedAnswer = null, chosenBlock = "grass", deferredInstall = null;
+let state = loadState(), activeDate = todayKey(), monthCursor = new Date(), currentIndex = 0, currentQuestion = null, selectedAnswer = null, chosenBlock = "grass", deferredInstall = null, swRegistration = null, updateInProgress = false;
 const bands = {
  "4-7": {name:"Little Explorers",topics:["Counting","Number bonds","Adding","Shapes","Patterns","Comparing","Taking away","Measures"],max:10},
  "7-11": {name:"World Builders",topics:["Addition","Subtraction","Multiplication","Division","Fractions","Decimals","Measures","Geometry","Time","Money"],max:100},
@@ -225,9 +225,53 @@ $("blockPicker").addEventListener("click",e=>{const b=e.target.closest("button[d
 $("resetWorld").addEventListener("click",()=>{if(confirm("Start a fresh build? Your completed maths activities will stay saved.")){state.world=Array(24).fill("");save();renderWorld();}});
 $("settingsOpen").addEventListener("click",()=>{$("settingsDrawer").classList.remove("hidden");applySettings();});$("settingsClose").addEventListener("click",()=>$("settingsDrawer").classList.add("hidden"));
 $("saveSettings").addEventListener("click",()=>{["softMode","largeText","reduceMotion","readAloud","soundEffects"].forEach(k=>state.settings[k]=$(k).checked);save();applySettings();$("settingsDrawer").classList.add("hidden");toast("Your settings have been saved.");});
+
+$("updateApp").addEventListener("click",async()=>{
+ const button=$("updateApp"),status=$("updateStatus");
+ if(!("serviceWorker"in navigator)){status.textContent="Updates are not supported by this browser.";return;}
+ if(!navigator.onLine){status.textContent="Connect to the internet before checking for updates.";toast("You're offline. Connect to Wi-Fi or mobile data and try again.");return;}
+ if(updateInProgress)return;
+ updateInProgress=true;button.disabled=true;button.textContent="Checking…";status.textContent="Checking for the latest version…";
+ try{
+  const registration=swRegistration||await navigator.serviceWorker.getRegistration("./");
+  if(!registration)throw new Error("MineMath's offline service is not ready yet. Reload the page and try again.");
+  swRegistration=registration;
+  let foundUpdate=false;
+  const onUpdateFound=()=>{foundUpdate=true;status.textContent="A new version was found. Installing it now…";button.textContent="Installing…";};
+  registration.addEventListener("updatefound",onUpdateFound,{once:true});
+  await registration.update();
+  if(registration.waiting){
+   foundUpdate=true;status.textContent="New version ready. Refreshing MineMath…";
+   registration.waiting.postMessage({type:"SKIP_WAITING"});
+  }else if(registration.installing){
+   foundUpdate=true;status.textContent="Downloading the latest version…";button.textContent="Installing…";
+   await new Promise(resolve=>{
+    const worker=registration.installing;
+    const finish=()=>{if(worker.state==="activated"||worker.state==="redundant"){worker.removeEventListener("statechange",finish);resolve();}};
+    worker.addEventListener("statechange",finish);finish();
+   });
+   if(registration.waiting)registration.waiting.postMessage({type:"SKIP_WAITING"});
+  }
+  if(!foundUpdate){
+   status.textContent="You're already using the latest version.";
+   button.textContent="Check again";toast("MineMath is up to date.");
+  }else{
+   status.textContent="Update installed. Refreshing…";
+   if(navigator.serviceWorker.controller){navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload(),{once:true});}
+   else{location.reload();}
+  }
+ }catch(error){
+  status.textContent=error.message||"Could not check for updates. Please try again.";
+  button.textContent="Try again";toast("Couldn't update MineMath. Check your connection and try again.");
+ }finally{
+  updateInProgress=false;
+  if(button.textContent==="Checking…"||button.textContent==="Installing…")button.textContent="Check again";
+  button.disabled=false;
+ }
+});
 $("exportProgress").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="minemath-progress.json";a.click();URL.revokeObjectURL(url);});
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("installButton").disabled=false;});$("installButton").addEventListener("click",async()=>{if(!deferredInstall){toast("Use your browser menu and choose Add to Home Screen.");return;}deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$("installButton").disabled=true;});
 window.addEventListener("online",()=>{$("connectionStatus").textContent="● Ready to explore";});window.addEventListener("offline",()=>{$("connectionStatus").textContent="● Offline mode";});
-if("serviceWorker"in navigator&&location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));}
+if("serviceWorker"in navigator&&location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").then(registration=>{swRegistration=registration;}).catch(()=>{}));}
 applySettings();renderDashboard();
 })();
