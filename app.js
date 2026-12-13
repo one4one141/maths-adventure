@@ -179,7 +179,7 @@ function renderQuestion(){
  if(state.settings.readAloud)speak(q.prompt);
 }
 function startActivity(){ $("mainContent").classList.add("hidden");$("gameView").classList.add("hidden");$("activityView").classList.remove("hidden");const data=dayData(activeDate);currentIndex=0;while(currentIndex<20&&data.done.includes(currentIndex))currentIndex++;if(currentIndex>=20){showCompletion();return;}renderQuestion();window.scrollTo(0,0);}
-function answerValue(){if(selectedAnswer!==null)return selectedAnswer;if(currentQuestion.options)return selectedAnswer;return $("answerInput")?.value.trim()??"";}
+function answerValue(){if(selectedAnswer!==null)return selectedAnswer;if(currentQuestion.options)return "";return $("answerInput")?.value.trim()??"";}
 function isCorrect(value,expected){if(typeof expected==="number"){if(value==="")return false;return Number(value)===expected;}return String(value).trim().toLowerCase()===String(expected).trim().toLowerCase();}
 function checkAnswer(){
  const value=answerValue(),data=dayData(activeDate);if(value===""){showFeedback("That's okay. Choose an answer or type one when you're ready.","try");return;}
