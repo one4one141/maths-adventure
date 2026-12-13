@@ -97,7 +97,7 @@ function visualForQuestion(q){
   const total=+m[1],groups=+m[2],each=Math.floor(total/groups);html='<div class="visual-caption">Share the blocks equally</div><div class="visual-groups">'+Array.from({length:groups},()=>'<div class="visual-group">'+tile(each,"blue")+'</div>').join("")+'</div><div class="visual-equation">'+total+' blocks ÷ '+groups+' groups</div>';
  }else if((m=p.match(/half of (\d+)/i))){
   const total=+m[1],half=total/2;html='<div class="visual-caption">Split into two equal parts</div><div class="visual-halves"><div>'+tile(half)+'</div><div>'+tile(half,"blue")+'</div></div><div class="visual-equation">½ of '+total+' · '+half+' in each half</div>';
- }else if((m=p.match(/rectangle is (\d+) cm(?: long and)?(?: by| wide and) (\d+)/i)||p.match(/rectangle is (\d+) cm by (\d+)/i))){
+ }else if((m=p.match(/rectangle is (\d+) cm(?: long and| by) (\d+)(?: cm wide)?/i))){
   const a=+m[1],b=+m[2];html='<div class="visual-caption">Rectangle area · count the square units</div><div class="visual-grid" style="--cols:'+Math.min(b,10)+'">'+Array.from({length:Math.min(a*b,60)},()=>'<i></i>').join("")+'</div><div class="visual-equation">'+a+' × '+b+' square units</div>';
  }else if((m=p.match(/reduced by (\d+)%/i))){
   const pct=+m[1];html='<div class="visual-caption">A price reduction</div><div class="visual-percent"><span style="width:'+pct+'%"></span></div><div class="visual-equation">'+pct+'% of the price is taken off</div>';
