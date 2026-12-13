@@ -1,0 +1,19 @@
+{
+  "name": "Maths Adventure",
+  "short_name": "Maths Adventure",
+  "description": "A friendly offline maths learning adventure.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f7ef",
+  "theme_color": "#203d35",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

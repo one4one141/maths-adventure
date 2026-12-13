@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#203d35">
+  <meta name="description" content="A friendly, offline maths adventure for curious learners.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <title>Maths Adventure</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Maths Adventure home">
+        <span class="brand-mark" aria-hidden="true">▦</span>
+        <span>Maths <b>Adventure</b></span>
+      </a>
+      <div class="top-actions">
+        <span class="offline-pill" id="connectionStatus">● Ready to explore</span>
+        <button class="icon-button" id="settingsOpen" aria-label="Open settings" title="Settings">⚙</button>
+      </div>
+    </header>
+
+    <main id="mainContent">
+      <section class="welcome-panel panel">
+        <div class="welcome-copy">
+          <p class="eyebrow">YOUR LITTLE WORLD OF BIG IDEAS</p>
+          <h1>Ready for a<br><span>Maths Adventure?</span></h1>
+          <p class="intro">Explore, build, discover and learn. Your world grows one little step at a time.</p>
+          <div class="welcome-actions">
+            <button class="primary-button" id="startToday">Start today's adventure <span>→</span></button>
+            <button class="quiet-button" id="calendarJump">View calendar</button>
+          </div>
+          <p class="gentle-note">No timers. No pressure. You can pause whenever you like.</p>
+        </div>
+        <div class="pixel-scene" aria-label="A friendly block-built landscape">
+          <div class="sun"></div><div class="cloud cloud-one"></div><div class="cloud cloud-two"></div>
+          <div class="mountain mountain-back"></div><div class="mountain mountain-front"></div>
+          <div class="tree tree-one"><i></i></div><div class="tree tree-two"><i></i></div>
+          <div class="ground"></div>
+          <div class="hero-cube"><span>☺</span></div>
+          <div class="floating-block block-a">+</div><div class="floating-block block-b">★</div>
+        </div>
+      </section>
+
+      <section class="dashboard-grid">
+        <article class="panel progress-panel">
+          <div class="section-heading"><div><p class="eyebrow">YOUR JOURNEY</p><h2>Today's progress</h2></div><span class="level-tag" id="levelTag">Level 1</span></div>
+          <div class="progress-number"><strong id="progressCount">0</strong><span> / 20 activities</span></div>
+          <div class="progress-track"><div id="progressBar"></div></div>
+          <p class="muted" id="progressMessage">Every step counts. Let's begin!</p>
+          <button class="secondary-button full-width" id="continueToday">Continue adventure →</button>
+        </article>
+        <article class="panel profile-panel">
+          <p class="eyebrow">YOUR LEARNING WORLD</p>
+          <h2>Choose your level</h2>
+          <label for="ageSelect" class="field-label">Learning age group</label>
+          <select id="ageSelect">
+            <option value="4-7">Ages 4–7 · Little Explorers</option>
+            <option value="7-11">Ages 7–11 · World Builders</option>
+            <option value="11-14">Ages 11–14 · Quest Makers</option>
+            <option value="14-16">Ages 14–16 · Master Builders</option>
+            <option value="16+">Ages 16+ · Expert Explorers</option>
+          </select>
+          <p class="muted small">Choose the level that feels comfortable. You can change it at any time.</p>
+          <div class="topic-chips"><span>🧱 Number</span><span>📐 Shape</span><span>🪙 Money</span></div>
+        </article>
+      </section>
+
+      <section class="panel calendar-panel" id="calendarSection">
+        <div class="section-heading">
+          <div><p class="eyebrow">SMALL STEPS, BIG DISCOVERIES</p><h2>Your adventure calendar</h2></div>
+          <div class="calendar-controls"><button class="icon-button" id="prevMonth" aria-label="Previous month">‹</button><strong id="monthLabel"></strong><button class="icon-button" id="nextMonth" aria-label="Next month">›</button></div>
+        </div>
+        <div class="calendar-legend"><span><i class="legend-dot done"></i> Completed</span><span><i class="legend-dot today"></i> Today</span><span><i class="legend-dot started"></i> In progress</span></div>
+        <div class="calendar-grid" id="calendarGrid" aria-label="Learning calendar"></div>
+        <p class="muted small">You can revisit any day. There are no streaks to lose and no catch-up penalties.</p>
+      </section>
+
+      <section class="panel reward-panel">
+        <div><p class="eyebrow">A LITTLE SOMETHING TO LOOK FORWARD TO</p><h2>Bonus world</h2><p class="muted">Finish all 20 activities in a day's adventure to open a bonus game.</p></div>
+        <div class="reward-lock" id="rewardLock"><span>🔒</span><b>Hidden game</b><small>Complete today's adventure to unlock</small></div>
+      </section>
+    </main>
+
+    <section class="activity-view hidden" id="activityView" aria-live="polite">
+      <div class="activity-top">
+        <button class="quiet-button" id="backHome">← Home</button>
+        <div class="activity-progress-label"><span id="activityStep">Activity 1 of 20</span><span id="activityTopic">Number</span></div>
+        <button class="icon-button" id="pauseActivity" aria-label="Pause adventure">Ⅱ</button>
+      </div>
+      <div class="activity-track"><div id="activityBar"></div></div>
+      <article class="activity-card panel">
+        <div class="activity-badge" id="activityBadge">🧱</div>
+        <p class="eyebrow" id="activityType">BUILDING BLOCKS</p>
+        <h1 id="questionTitle">Let's build something!</h1>
+        <p class="question-prompt" id="questionPrompt"></p>
+        <div id="visualArea" class="visual-area"></div>
+        <div id="answerArea" class="answer-area"></div>
+        <div class="hint-area" id="hintArea">
+          <button class="hint-button" id="hintButton">💡 Give me a hint</button>
+          <div id="hintText" class="hint-text hidden"></div>
+        </div>
+        <div id="feedback" class="feedback hidden" role="status"></div>
+        <div class="activity-actions">
+          <button class="secondary-button" id="explainButton">Show me how</button>
+          <button class="primary-button" id="checkAnswer">Check my answer <span>→</span></button>
+          <button class="primary-button hidden" id="nextActivity">Next activity <span>→</span></button>
+        </div>
+      </article>
+      <p class="gentle-note centered">Take your time. You can ask for a hint or see an example whenever you need one.</p>
+    </section>
+
+    <section class="game-view hidden" id="gameView">
+      <div class="activity-top"><button class="quiet-button" id="gameHome">← Home</button><span class="level-tag">BONUS WORLD</span></div>
+      <article class="panel game-card">
+        <p class="eyebrow">YOU DID IT!</p><h1>Welcome to Block Builder</h1>
+        <p class="intro">Your learning adventure opened a little world just for you. Build a cosy place, one block at a time.</p>
+        <div class="builder-world" id="builderWorld" aria-label="Your block building area"></div>
+        <div class="block-picker" id="blockPicker">
+          <button data-block="grass">🌿 Grass</button><button data-block="stone">🪨 Stone</button><button data-block="flower">🌼 Flower</button><button data-block="water">💧 Water</button>
+        </div>
+        <p class="muted small">Choose a block, then tap an empty square to place it. Your little world is saved on this device.</p>
+        <button class="secondary-button" id="resetWorld">Start a new build</button>
+      </article>
+    </section>
+
+    <section class="settings-drawer hidden" id="settingsDrawer" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="settings-card panel">
+        <div class="section-heading"><div><p class="eyebrow">MAKE IT FEEL RIGHT</p><h2 id="settingsTitle">Your settings</h2></div><button class="icon-button" id="settingsClose" aria-label="Close settings">×</button></div>
+        <label class="setting-row"><span><b>Soft colours</b><small>Use a calmer, lower-contrast palette</small></span><input type="checkbox" id="softMode"></label>
+        <label class="setting-row"><span><b>Extra-large text</b><small>Make words and buttons bigger</small></span><input type="checkbox" id="largeText"></label>
+        <label class="setting-row"><span><b>Reduce movement</b><small>Turn off decorative motion</small></span><input type="checkbox" id="reduceMotion"></label>
+        <label class="setting-row"><span><b>Read questions aloud</b><small>Use your device's speech voice when available</small></span><input type="checkbox" id="readAloud"></label>
+        <label class="setting-row"><span><b>Sound effects</b><small>Optional gentle sounds (off by default)</small></span><input type="checkbox" id="soundEffects"></label>
+        <div class="settings-actions"><button class="secondary-button" id="installButton" disabled>Install app</button><button class="primary-button" id="saveSettings">Save settings</button></div>
+        <p class="muted small">Your learning information stays on this device. Clearing browser data may erase it, so use the export option to keep a backup.</p>
+        <button class="quiet-button" id="exportProgress">Export my progress</button>
+      </div>
+    </section>
+
+    <div class="toast hidden" id="toast" role="status"></div>
+    <footer><span>Maths Adventure</span><span>Learn gently · Build confidence · Have fun</span></footer>
+  </div>
+  <script src="./app.js" defer></script>
+</body>
+</html>

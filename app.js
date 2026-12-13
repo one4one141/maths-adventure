@@ -1,0 +1,150 @@
+(() => {
+"use strict";
+const $ = (id) => document.getElementById(id);
+const STORE = "mathsAdventure.v1";
+const todayKey = () => new Date().toLocaleDateString("en-CA");
+const defaultState = {age:"7-11",days:{},settings:{softMode:false,largeText:false,reduceMotion:false,readAloud:false,soundEffects:false},world:Array(24).fill("")};
+let state = loadState(), activeDate = todayKey(), monthCursor = new Date(), currentIndex = 0, currentQuestion = null, selectedAnswer = null, chosenBlock = "grass", deferredInstall = null;
+const bands = {
+ "4-7": {name:"Little Explorers",topics:["Counting","Number bonds","Adding","Shapes","Patterns","Comparing","Taking away","Measures"],max:10},
+ "7-11": {name:"World Builders",topics:["Addition","Subtraction","Multiplication","Division","Fractions","Decimals","Measures","Geometry","Time","Money"],max:100},
+ "11-14": {name:"Quest Makers",topics:["Integers","Fractions","Decimals","Percentages","Ratio","Algebra","Area","Angles","Probability","Statistics"],max:500},
+ "14-16": {name:"Master Builders",topics:["Percentages","Ratio","Algebra","Equations","Geometry","Pythagoras","Graphs","Probability","Statistics","Proportion"],max:1000},
+ "16+": {name:"Expert Explorers",topics:["Percentages","Compound change","Algebra","Quadratics","Graphs","Trigonometry","Statistics","Probability","Proportion","Finance"],max:2000}
+};
+function loadState(){try{return {...defaultState,...JSON.parse(localStorage.getItem(STORE)||"{}")};}catch{return structuredClone(defaultState);}}
+function save(){localStorage.setItem(STORE,JSON.stringify(state));}
+function dayData(date=activeDate){if(!state.days[date])state.days[date]={done:[],attempts:{},hints:[],unlocked:false};return state.days[date];}
+function hashDate(date){return [...date].reduce((a,c)=>a+c.charCodeAt(0),0);}
+function rng(seed){let x=seed>>>0;return()=>{x=(x*1664525+1013904223)>>>0;return x/4294967296;};}
+function int(r,min,max){return Math.floor(r()*(max-min+1))+min;}
+function fmt(n){return Number.isInteger(n)?String(n):String(Number(n.toFixed(2)));}
+function makeQuestion(index,date=activeDate){
+ const band=bands[state.age], random=rng(hashDate(date)*31+index*97+state.age.length*13), topic=band.topics[index%band.topics.length], age=state.age;
+ let a,b,answer,prompt,hint,explain,visual="",options=null,type="NUMBER";
+ const add=(x,y)=>({prompt:`You have ${x} blocks and find ${y} more. How many blocks do you have altogether?`,answer:x+y,hint:`Start at ${x}, then count on ${y} more: ${Array.from({length:y},(_,i)=>x+i+1).join(", ")}.`,explain:`Addition means putting amounts together. ${x} + ${y} = ${x+y}.`,visual:`${Array.from({length:Math.min(x,12)},()=>'<i class="visual-block"></i>').join("")}<b>+</b>${Array.from({length:Math.min(y,12)},()=>'<i class="visual-block green"></i>').join("")}`});
+ const sub=(x,y)=>({prompt:`A chest has ${x} gems. You use ${y}. How many are left?`,answer:x-y,hint:`Start with ${x} and count backwards ${y} steps.`,explain:`Subtraction means finding the difference. ${x} − ${y} = ${x-y}.`,visual:`${Array.from({length:Math.min(x,16)},(_,i)=>`<i class="visual-block ${i>=x-y?'blue':''}">${i>=x-y?'×':''}</i>`).join("")}`});
+ let q;
+ if(age==="4-7"){
+   const mode=index%8;
+   if(mode===0){a=int(random,1,8);q={prompt:`Count the blocks. How many can you see?`,answer:a,hint:"Touch each block once as you count: 1, 2, 3…",explain:`There are ${a} blocks. Count each one once.`,visual:Array.from({length:a},()=>'<i class="visual-block"></i>').join("")};}
+   else if(mode===1){a=int(random,1,5);b=int(random,1,5);q=add(a,b);}
+   else if(mode===2){a=int(random,3,10);b=int(random,1,a);q=sub(a,b);}
+   else if(mode===3){const shapes=[["circle","A circle has no corners. Is it round?", "Yes"],["square","A square has four equal sides. Is that right?","Yes"],["triangle","A triangle has three sides. Is that right?","Yes"]];let s=shapes[int(random,0,2)];q={prompt:s[1],answer:s[2],options:["Yes","No"],hint:"Think about the shape's sides and corners.",explain:s[1]};}
+   else if(mode===4){a=int(random,1,5);q={prompt:`Which number comes after ${a}?`,answer:a+1,options:[a,a+1,a+2].map(String),hint:"Count one more: ${a}…".replace("${a}",a),explain:`The number after ${a} is ${a+1}.`};}
+   else if(mode===5){a=int(random,1,9);b=int(random,1,9);q={prompt:`Which group has more: ${a} blocks or ${b} blocks?`,answer:a===b?"Same":a>b?String(a):String(b),options:[String(a),String(b),"Same"],hint:"Count both groups, then compare.",explain:`${a} ${a===b?"is the same as":a>b?"is more than":"is less than"} ${b}.`};}
+   else if(mode===6){a=int(random,1,5);q={prompt:`You have ${a} toy cars. How many wheels do they have altogether?`,answer:a*4,hint:"Each car has 4 wheels. Add 4 for each car.",explain:`${a} groups of 4 wheels = ${a*4} wheels.`};}
+   else{q={prompt:"A pattern goes red, blue, red, blue… What comes next?",answer:"Red",options:["Red","Blue","Green"],hint:"Look at the colours that repeat.",explain:"The pattern repeats red, then blue. So red comes next."};}
+ } else if(age==="7-11"){
+   const mode=index%10;
+   if(mode===0){a=int(random,12,89);b=int(random,10,99);q=add(a,b);}
+   else if(mode===1){a=int(random,40,150);b=int(random,10,a);q=sub(a,b);}
+   else if(mode===2){a=int(random,2,12);b=int(random,2,10);q={prompt:`There are ${a} rows with ${b} blocks in each row. How many blocks altogether?`,answer:a*b,hint:`Count in ${b}s, ${a} times.`,explain:`Multiplication is repeated addition: ${Array(a).fill(b).join(" + ")} = ${a*b}.`};}
+   else if(mode===3){b=int(random,2,10);a=b*int(random,2,12);q={prompt:`Share ${a} blocks equally into ${b} groups. How many in each group?`,answer:a/b,hint:`Think: what number multiplied by ${b} makes ${a}?`,explain:`${a} ÷ ${b} = ${a/b}.`};}
+   else if(mode===4){a=int(random,2,8);q={prompt:`What is one half of ${a*2}?`,answer:a,hint:"One half means split into two equal groups.",explain:`Half of ${a*2} is ${a}, because ${a} + ${a} = ${a*2}.`};}
+   else if(mode===5){a=int(random,1,9);q={prompt:`A potion costs £${a}. You pay with £10. How much change should you get?`,answer:10-a,hint:`Count up from £${a} to £10.`,explain:`£10 − £${a} = £${10-a}.`};}
+   else if(mode===6){a=int(random,2,9);b=int(random,2,9);q={prompt:`A rectangle is ${a} cm long and ${b} cm wide. What is its area?`,answer:a*b,hint:"Area is length multiplied by width.",explain:`Area = ${a} × ${b} = ${a*b} cm².`};}
+   else if(mode===7){a=int(random,2,12);q={prompt:`What is ${a} × ${int(random,2,12)}?`,answer:null,hint:"Try counting in equal groups.",explain:"Multiplication is a quick way to add equal groups."};b=int(random,2,12);q.answer=a*b;q.prompt=`What is ${a} × ${b}?`;q.explain=`${a} groups of ${b} make ${a*b}.`;}
+   else if(mode===8){a=int(random,1,12);q={prompt:`A film starts at 3:00 and lasts ${a*5} minutes. How many minutes is that?`,answer:a*5,hint:"There are 60 minutes in one hour. Count in fives.",explain:`${a} × 5 = ${a*5} minutes.`};}
+   else{a=int(random,2,9);q={prompt:`A fair spinner has ${a} equal sections. What fraction is one section?`,answer:`1/${a}`,options:[`1/${a}`,`1/${a+1}`,`${a}/1`],hint:"One section out of the total number of equal sections.",explain:`One of ${a} equal parts is 1/${a}.`};}
+ } else {
+   const mode=index%10;
+   if(mode===0){a=int(random,20,180);b=int(random,5,80);q=add(a,b);}
+   else if(mode===1){a=int(random,100,400);b=int(random,10,90);q=sub(a,b);}
+   else if(mode===2){a=int(random,2,9);b=int(random,2,9);q={prompt:`Calculate ${a} × ${b}.`,answer:a*b,hint:`Break ${b} into ${Math.floor(b/2)} + ${b-Math.floor(b/2)} and multiply each part.`,explain:`${a} × ${b} = ${a*b}.`};}
+   else if(mode===3){a=int(random,2,12);b=int(random,2,12);q={prompt:`What is ${a*b} ÷ ${a}?`,answer:b,hint:`Use the inverse multiplication fact.`,explain:`Because ${a} × ${b} = ${a*b}, ${a*b} ÷ ${a} = ${b}.`};}
+   else if(mode===4){a=int(random,2,9);b=int(random,2,9);q={prompt:`A price of £${a*10} is reduced by ${b*5}%. What is the reduction in pounds?`,answer:a*10*b*5/100,hint:`Find 10% first, then use that to work out the percentage you need.`,explain:`${b*5}% of £${a*10} = £${fmt(a*10*b*5/100)}.`};}
+   else if(mode===5){a=int(random,2,9);b=int(random,2,9);q={prompt:`Solve this: x + ${a} = ${a+b}. What is x?`,answer:b,hint:`Undo the +${a} by subtracting ${a} from both sides.`,explain:`x = ${a+b} − ${a} = ${b}.`};}
+   else if(mode===6){a=int(random,3,12);b=int(random,3,12);q={prompt:`A rectangle is ${a} cm by ${b} cm. What is its area in cm²?`,answer:a*b,hint:"Multiply length by width.",explain:`Area = ${a} × ${b} = ${a*b} cm².`};}
+   else if(mode===7){a=int(random,3,12);q={prompt:`An angle on a straight line is ${a*10}°. What is the other angle?`,answer:180-a*10,hint:"Angles on a straight line add up to 180°.",explain:`180° − ${a*10}° = ${180-a*10}°.`};}
+   else if(mode===8){a=int(random,2,9);b=int(random,2,9);q={prompt:`A bag has ${a} red and ${b} blue counters. What is the probability of picking a red counter?`,answer:`${a}/${a+b}`,options:[`${a}/${a+b}`,`${b}/${a+b}`,`1/${a+b}`],hint:"Red counters ÷ all counters.",explain:`There are ${a} red out of ${a+b} counters, so the probability is ${a}/${a+b}.`};}
+   else{a=int(random,2,8);b=int(random,2,8);q={prompt:`A recipe uses ${a} cups of flour for ${b} cakes. How many cups are needed for ${b*2} cakes?`,answer:a*2,hint:"Double the number of cakes, so double the ingredients.",explain:`${a} × 2 = ${a*2} cups.`};}
+ }
+ q=q||{prompt:"Take a breath and try this number challenge.",answer:1,hint:"Start with one small step.",explain:"Every maths idea can be broken into smaller steps."};
+ if(q.answer===null)q.answer=0;
+ q.topic=topic;q.icon=({Counting:"🔢",Addition:"➕",Subtraction:"➖",Multiplication:"✖️",Division:"➗",Fractions:"🍕",Decimals:"🔹",Geometry:"📐",Money:"🪙",Algebra:"🧩",Shapes:"🔷",Patterns:"🟩",Integers:"➖",Percentages:"💯",Ratio:"⚖️",Probability:"🎲",Statistics:"📊",Finance:"💷"}[topic]||"🧱");
+ return q;
+}
+function dayProgress(date=activeDate){return dayData(date).done.length;}
+function renderDashboard(){
+ const n=dayProgress();$("progressCount").textContent=n;$("progressBar").style.width=(n/20*100)+"%";
+ $("progressMessage").textContent=n===20?"Amazing work! Your bonus world is ready.":n?`${n} little steps completed. You're doing brilliantly.`:"Every step counts. Let's begin!";
+ $("levelTag").textContent="Level "+(Math.floor(Object.values(state.days).reduce((s,d)=>s+(d.done?.length||0),0)/20)+1);
+ const unlocked=dayData().unlocked||n===20;$("rewardLock").innerHTML=unlocked?'<span>🎉</span><b>Block Builder unlocked!</b><small>Your bonus world is ready</small>':"<span>🔒</span><b>Hidden game</b><small>Complete today’s adventure to unlock</small>";
+ $("ageSelect").value=state.age;renderCalendar();
+}
+function renderCalendar(){
+ const y=monthCursor.getFullYear(),m=monthCursor.getMonth(),first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();
+ $("monthLabel").textContent=monthCursor.toLocaleDateString(undefined,{month:"long",year:"numeric"});
+ const grid=$("calendarGrid");grid.innerHTML="";
+ ["S","M","T","W","T","F","S"].forEach(d=>{const el=document.createElement("div");el.className="calendar-day-label";el.textContent=d;grid.append(el);});
+ for(let i=0;i<first;i++){const e=document.createElement("div");grid.append(e);}
+ for(let d=1;d<=days;d++){const date=`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`,data=state.days[date],btn=document.createElement("button");btn.className="calendar-day";btn.textContent=d;
+ if(date===todayKey())btn.classList.add("today");if(data?.done?.length===20)btn.classList.add("done");else if(data?.done?.length)btn.classList.add("started");if(date===activeDate)btn.classList.add("selected");
+ btn.setAttribute("aria-label",`${d} ${monthCursor.toLocaleDateString(undefined,{month:"long"})}${data?.done?.length===20?", completed":""}`);
+ btn.addEventListener("click",()=>{activeDate=date;renderDashboard();startActivity();});grid.append(btn);}
+}
+function renderQuestion(){
+ const q=makeQuestion(currentIndex,activeDate),data=dayData(activeDate);currentQuestion=q;selectedAnswer=null;
+ $("activityStep").textContent=`Activity ${currentIndex+1} of 20`;$("activityTopic").textContent=q.topic;$("activityBar").style.width=(data.done.length/20*100)+"%";
+ $("activityBadge").textContent=q.icon;$("activityType").textContent=q.topic.toUpperCase();$("questionTitle").textContent=["Let's try this!","A little building challenge","Can you work it out?","Let's explore numbers!"][currentIndex%4];$("questionPrompt").textContent=q.prompt;
+ $("visualArea").innerHTML=q.visual||"";$("hintText").classList.add("hidden");$("hintText").textContent=q.hint;$("feedback").className="feedback hidden";$("checkAnswer").classList.remove("hidden");$("nextActivity").classList.add("hidden");
+ $("hintButton").disabled=false;
+ const area=$("answerArea");area.innerHTML="";
+ if(q.options){q.options.forEach(opt=>{const b=document.createElement("button");b.className="answer-option";b.textContent=opt;b.addEventListener("click",()=>{selectedAnswer=opt;area.querySelectorAll("button").forEach(x=>x.classList.remove("chosen"));b.classList.add("chosen");});area.append(b);});}
+ else{const input=document.createElement("input");input.className="answer-input";input.id="answerInput";input.type="text";input.inputMode="decimal";input.autocomplete="off";input.placeholder="Type your answer";input.setAttribute("aria-label","Your answer");area.append(input);}
+ if(state.settings.readAloud)speak(q.prompt);
+}
+function startActivity(){ $("mainContent").classList.add("hidden");$("gameView").classList.add("hidden");$("activityView").classList.remove("hidden");const data=dayData(activeDate);currentIndex=0;while(currentIndex<20&&data.done.includes(currentIndex))currentIndex++;if(currentIndex>=20){showCompletion();return;}renderQuestion();window.scrollTo(0,0);}
+function answerValue(){if(currentQuestion.options)return selectedAnswer;return $("answerInput")?.value.trim()??"";}
+function isCorrect(value,expected){if(typeof expected==="number"){if(value==="")return false;return Number(value)===expected;}return String(value).trim().toLowerCase()===String(expected).trim().toLowerCase();}
+function checkAnswer(){
+ const value=answerValue(),data=dayData(activeDate);if(value===""){showFeedback("That's okay. Choose an answer or type one when you're ready.","try");return;}
+ data.attempts[currentIndex]=(data.attempts[currentIndex]||0)+1;
+ if(isCorrect(value,currentQuestion.answer)){
+  if(!data.done.includes(currentIndex))data.done.push(currentIndex);save();$("activityBar").style.width=(data.done.length/20*100)+"%";
+  showFeedback(["Yes! You worked that out! 🌟","That's it! Brilliant exploring!","You got it! Every step is progress."][currentIndex%3],"good");
+  $("checkAnswer").classList.add("hidden");$("nextActivity").classList.remove("hidden");
+  if(data.done.length===20)data.unlocked=true;
+ }else{
+  showFeedback("Not quite — that's all right. Let's look at a hint and have another go.","try");
+  $("hintText").classList.remove("hidden");$("hintText").textContent=currentQuestion.hint;
+  $("checkAnswer").textContent="Try again →";
+ }
+ save();
+}
+function showFeedback(msg,type){$("feedback").textContent=msg;$("feedback").className=`feedback ${type}`;}
+function showCompletion(){
+ $("activityView").classList.add("hidden");$("mainContent").classList.remove("hidden");renderDashboard();
+ $("rewardLock").innerHTML='<span>🎉</span><b>Block Builder unlocked!</b><small>Your bonus world is ready</small>';
+ toast("You completed today's adventure. Your bonus game is unlocked!");window.scrollTo(0,0);
+}
+function nextActivity(){
+ const data=dayData(activeDate);if(data.done.length===20){showCompletion();return;}
+ currentIndex++;while(currentIndex<20&&data.done.includes(currentIndex))currentIndex++;
+ if(currentIndex>=20){showCompletion();return;}renderQuestion();window.scrollTo({top:0,behavior:"smooth"});
+}
+function showGame(){if(!dayData().unlocked&&dayProgress()<20){toast("Complete all 20 activities to open this world.");return;}dayData().unlocked=true;save();$("mainContent").classList.add("hidden");$("activityView").classList.add("hidden");$("gameView").classList.remove("hidden");renderWorld();window.scrollTo(0,0);}
+function renderWorld(){const area=$("builderWorld");area.innerHTML="";state.world.forEach((block,i)=>{const b=document.createElement("button");b.className="build-cell "+(block||"");b.textContent=block==="grass"?"🌿":block==="stone"?"🪨":block==="flower"?"🌼":block==="water"?"💧":"";b.setAttribute("aria-label",`Build square ${i+1}`);b.addEventListener("click",()=>{state.world[i]=chosenBlock;save();renderWorld();});area.append(b);});}
+function applySettings(){document.body.classList.toggle("soft-mode",!!state.settings.softMode);document.body.classList.toggle("large-text",!!state.settings.largeText);document.body.classList.toggle("reduce-motion",!!state.settings.reduceMotion);$("softMode").checked=!!state.settings.softMode;$("largeText").checked=!!state.settings.largeText;$("reduceMotion").checked=!!state.settings.reduceMotion;$("readAloud").checked=!!state.settings.readAloud;$("soundEffects").checked=!!state.settings.soundEffects;}
+function speak(text){if(!("speechSynthesis"in window))return;window.speechSynthesis.cancel();window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));}
+let toastTimer;function toast(msg){const el=$("toast");el.textContent=msg;el.classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.add("hidden"),3000);}
+$("startToday").addEventListener("click",startActivity);$("continueToday").addEventListener("click",startActivity);$("calendarJump").addEventListener("click",()=>$("calendarSection").scrollIntoView({behavior:"smooth"}));
+$("ageSelect").addEventListener("change",e=>{state.age=e.target.value;save();toast("Your learning level has been updated.");});
+$("prevMonth").addEventListener("click",()=>{monthCursor.setMonth(monthCursor.getMonth()-1);renderCalendar();});$("nextMonth").addEventListener("click",()=>{monthCursor.setMonth(monthCursor.getMonth()+1);renderCalendar();});
+$("backHome").addEventListener("click",()=>{$("activityView").classList.add("hidden");$("mainContent").classList.remove("hidden");renderDashboard();});
+$("pauseActivity").addEventListener("click",()=>{$("activityView").classList.add("hidden");$("mainContent").classList.remove("hidden");renderDashboard();});
+$("hintButton").addEventListener("click",()=>{$("hintText").classList.remove("hidden");if(state.settings.readAloud)speak(currentQuestion.hint);});
+$("checkAnswer").addEventListener("click",checkAnswer);$("nextActivity").addEventListener("click",nextActivity);
+$("explainButton").addEventListener("click",()=>{showFeedback(currentQuestion.explain,"try");if(state.settings.readAloud)speak(currentQuestion.explain);});
+$("rewardLock").addEventListener("click",showGame);$("gameHome").addEventListener("click",()=>{$("gameView").classList.add("hidden");$("mainContent").classList.remove("hidden");renderDashboard();});
+$("blockPicker").addEventListener("click",e=>{const b=e.target.closest("button[data-block]");if(b){chosenBlock=b.dataset.block;toast("Choose an empty square to place your block.");}});
+$("resetWorld").addEventListener("click",()=>{if(confirm("Start a fresh build? Your completed maths activities will stay saved.")){state.world=Array(24).fill("");save();renderWorld();}});
+$("settingsOpen").addEventListener("click",()=>{$("settingsDrawer").classList.remove("hidden");applySettings();});$("settingsClose").addEventListener("click",()=>$("settingsDrawer").classList.add("hidden"));
+$("saveSettings").addEventListener("click",()=>{["softMode","largeText","reduceMotion","readAloud","soundEffects"].forEach(k=>state.settings[k]=$(k).checked);save();applySettings();$("settingsDrawer").classList.add("hidden");toast("Your settings have been saved.");});
+$("exportProgress").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="maths-adventure-progress.json";a.click();URL.revokeObjectURL(url);});
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("installButton").disabled=false;});$("installButton").addEventListener("click",async()=>{if(!deferredInstall){toast("Use your browser menu and choose Add to Home Screen.");return;}deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$("installButton").disabled=true;});
+window.addEventListener("online",()=>{$("connectionStatus").textContent="● Ready to explore";});window.addEventListener("offline",()=>{$("connectionStatus").textContent="● Offline mode";});
+if("serviceWorker"in navigator&&location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));}
+applySettings();renderDashboard();
+})();
