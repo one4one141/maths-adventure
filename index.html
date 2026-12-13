@@ -118,12 +118,25 @@
       <article class="panel game-card">
         <p class="eyebrow">YOU DID IT!</p><h1>Welcome to Block Builder</h1>
         <p class="intro">Your learning adventure opened a little world just for you. Build a cosy place, one block at a time.</p>
-        <div class="builder-world" id="builderWorld" aria-label="Your block building area"></div>
-        <div class="block-picker" id="blockPicker">
-          <button data-block="grass">🌿 Grass</button><button data-block="stone">🪨 Stone</button><button data-block="flower">🌼 Flower</button><button data-block="water">💧 Water</button>
+        <div class="world-toolbar">
+          <div><b>Build your world</b><small id="worldCount">0 blocks placed · 100 spaces</small></div>
+          <span class="world-size-tag">10 × 10 world</span>
         </div>
-        <p class="muted small">Choose a block, then tap an empty square to place it. Your little world is saved on this device.</p>
-        <button class="secondary-button" id="resetWorld">Start a new build</button>
+        <div class="builder-world" id="builderWorld" aria-label="Your 10 by 10 block building area"></div>
+        <div class="block-picker" id="blockPicker" aria-label="Choose a building block">
+          <button type="button" data-block="grass" aria-pressed="true">🌿<span>Grass</span></button>
+          <button type="button" data-block="dirt" aria-pressed="false">🟫<span>Dirt</span></button>
+          <button type="button" data-block="stone" aria-pressed="false">🪨<span>Stone</span></button>
+          <button type="button" data-block="water" aria-pressed="false">💧<span>Water</span></button>
+          <button type="button" data-block="sand" aria-pressed="false">🏖️<span>Sand</span></button>
+          <button type="button" data-block="tree" aria-pressed="false">🌳<span>Tree</span></button>
+          <button type="button" data-block="flower" aria-pressed="false">🌼<span>Flower</span></button>
+          <button type="button" data-block="crystal" aria-pressed="false">💎<span>Crystal</span></button>
+          <button type="button" data-block="path" aria-pressed="false">🟨<span>Path</span></button>
+          <button type="button" data-block="erase" aria-pressed="false">🧽<span>Erase</span></button>
+        </div>
+        <p class="muted small">Choose a block, then tap any square to build. Your world saves automatically on this device.</p>
+        <button class="secondary-button" id="resetWorld">Clear world and start again</button>
       </article>
     </section>
 
