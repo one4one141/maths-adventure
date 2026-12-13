@@ -217,3 +217,60 @@ footer{border-top:1px solid #dce8ed;margin-top:12px;padding-top:22px}
 .build-cell.mushroom{background:#d6b4b1;border-color:#a87875}.build-cell.lantern{background:#f4d98b;border-color:#c7a64d}.build-cell.portal{background:#c7b5e6;border-color:#9580bd}
 .block-picker button:disabled{opacity:.48;filter:grayscale(.8)}
 @media(max-width:520px){.explorer-panel{padding:13px 9px}.region-picker{gap:5px}.region-picker button{font-size:11px;padding:5px 2px}.region-picker button small{font-size:9px}.explore-scene{padding:8px}.adventure-map{gap:3px;padding:5px}.move-controls{align-items:flex-start}.quest-row{align-items:flex-start;flex-direction:column}.quest-row button{width:100%}.quest-answer-row{flex-direction:column}.quest-answer-row button{width:100%}}
+
+/* Isometric 2.5D explorer world and animated character */
+.explore-scene{position:relative;isolation:isolate;min-height:500px;overflow:hidden;background:linear-gradient(180deg,#a9d9ee 0%,#d8eef0 42%,#c6dfb1 43%,#8dbb79 100%)}
+.explore-scene:before{content:"";position:absolute;z-index:-1;left:-8%;right:-8%;top:37%;height:90px;background:linear-gradient(180deg,#8fbd91,#b3d59a);clip-path:polygon(0 100%,0 75%,18% 12%,34% 68%,52% 0,70% 72%,86% 22%,100% 75%,100% 100%)}
+.explore-scene:after{content:"";position:absolute;z-index:-1;left:0;right:0;bottom:0;height:32%;background:radial-gradient(ellipse at 50% 15%,#b2d88a 0 10%,transparent 55%),linear-gradient(180deg,#a6ce7e,#79ad6d)}
+.scene-caption{position:relative;z-index:100}
+.adventure-map.isometric-world{position:relative;display:block;width:min(100%,620px);height:395px;max-width:620px;margin:0 auto;padding:0;overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none;perspective:900px;transform-style:preserve-3d}
+.iso-tile{position:absolute;width:72px;height:50px;min-width:0;padding:0;border:0;border-radius:0;background:transparent;overflow:visible;display:block;transform-style:preserve-3d;clip-path:none;touch-action:manipulation}
+.iso-tile:before{content:"";position:absolute;left:0;right:0;top:8px;height:39px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:#5e9659;transform:translateY(9px);filter:brightness(.72)}
+.iso-tile:after{content:"";position:absolute;inset:0;background:linear-gradient(145deg,#b8df8e,#8fc66e);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);border:0;box-shadow:inset 0 0 0 2px #ffffff30}
+.iso-tile.ground-tile:after{background:linear-gradient(145deg,#c3e89a,#8fca72)}
+.iso-tile.tree-tile:after{background:linear-gradient(145deg,#9bce80,#6da85f)}
+.iso-tile.water-tile:after{background:linear-gradient(145deg,#a5e3ed,#63b8d0)}
+.iso-tile.rock-tile:after{background:linear-gradient(145deg,#c0c9c4,#8c9b96)}
+.iso-tile.crystal-tile:after{background:linear-gradient(145deg,#d7c7f2,#a18bce)}
+.iso-tile:focus-visible{outline:3px solid #173f66;outline-offset:3px;z-index:150!important}
+.tile-object{position:absolute;z-index:3;left:50%;top:-10px;transform:translateX(-50%);font-size:30px;line-height:1;filter:drop-shadow(0 5px 1px #31583b55);pointer-events:none}
+.tile-sparkle{position:absolute;z-index:2;left:50%;top:15px;width:5px;height:5px;border-radius:50%;background:#fff9;transform:translateX(-50%)}
+.iso-tile.player-tile{z-index:100!important;cursor:default}
+.iso-tile.player-tile:after{background:linear-gradient(145deg,#bfe69a,#8dc66e)}
+.explorer-avatar{position:absolute;z-index:8;left:50%;top:-51px;width:48px;height:72px;transform:translateX(-50%);display:block;pointer-events:none;filter:drop-shadow(0 4px 2px #294c3a55)}
+.avatar-shadow{position:absolute;left:5px;bottom:-1px;width:40px;height:12px;border-radius:50%;background:#355c3d55;filter:blur(2px)}
+.avatar-body{position:absolute;inset:0;display:block;transform-origin:50% 85%}
+.avatar-head{position:absolute;left:12px;top:0;width:25px;height:25px;border:2px solid #754d37;border-radius:7px;background:linear-gradient(145deg,#ffd7a6,#eaa66e);box-shadow:inset -4px -4px #d38c60}
+.avatar-hair{position:absolute;left:-2px;top:-3px;width:26px;height:9px;border-radius:6px 6px 2px 2px;background:#754b35}
+.avatar-eyes{position:absolute;left:6px;top:10px;width:3px;height:4px;border-radius:2px;background:#49392f;box-shadow:9px 0 #49392f}
+.avatar-smile{position:absolute;left:9px;top:17px;width:6px;height:3px;border-bottom:1.5px solid #9a5147;border-radius:50%}
+.avatar-torso{position:absolute;left:10px;top:25px;width:29px;height:25px;border:2px solid #376a59;border-radius:5px;background:linear-gradient(90deg,#68b98a,#31866c);box-shadow:inset -5px -3px #28745e}
+.avatar-arm{position:absolute;top:28px;width:9px;height:23px;border:2px solid #754d37;border-radius:5px;background:#f0b47e;transform-origin:50% 3px}
+.arm-left{left:4px;transform:rotate(12deg)}.arm-right{right:2px;transform:rotate(-12deg)}
+.avatar-leg{position:absolute;top:48px;width:11px;height:20px;border:2px solid #405b77;border-radius:3px 3px 4px 4px;background:#527b9c;transform-origin:50% 2px}
+.leg-left{left:12px}.leg-right{right:9px}
+.explorer-avatar.facing-west{transform:translateX(-50%) scaleX(-1)}
+.explorer-avatar.facing-east{transform:translateX(-50%)}
+.explorer-avatar.facing-north .avatar-head{filter:brightness(.94)}
+.explorer-avatar.walking .avatar-body{animation:avatar-bob .34s ease-in-out 2}
+.explorer-avatar.walking .leg-left{animation:leg-step .18s ease-in-out 2 alternate}
+.explorer-avatar.walking .leg-right{animation:leg-step .18s ease-in-out 2 alternate-reverse}
+.explorer-avatar.walking .arm-left{animation:arm-step .18s ease-in-out 2 alternate-reverse}
+.explorer-avatar.walking .arm-right{animation:arm-step .18s ease-in-out 2 alternate}
+@keyframes avatar-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes leg-step{to{transform:rotate(24deg) translateY(-2px)}}
+@keyframes arm-step{to{transform:rotate(-20deg)}}
+.map-tile:disabled{outline:0;box-shadow:none}
+.move-controls{position:relative;z-index:110;margin-top:0}
+.dpad button{min-width:39px;min-height:35px}
+@media(max-width:600px){
+ .explore-scene{min-height:455px;padding:10px 5px}
+ .adventure-map.isometric-world{height:360px;transform:scale(.88);transform-origin:top center;margin-bottom:-40px;width:620px;left:50%;margin-left:-310px}
+ .iso-tile{width:68px;height:48px}
+ .explorer-avatar{transform:translateX(-50%) scale(.92);transform-origin:top center}
+ .explorer-avatar.facing-west{transform:translateX(-50%) scaleX(-1) scale(.92)}
+}
+@media(prefers-reduced-motion:reduce){
+ .explorer-avatar.walking .avatar-body,.explorer-avatar.walking .leg-left,.explorer-avatar.walking .leg-right,.explorer-avatar.walking .arm-left,.explorer-avatar.walking .arm-right{animation:none!important}
+}
+body.reduce-motion .explorer-avatar.walking .avatar-body,body.reduce-motion .explorer-avatar.walking .leg-left,body.reduce-motion .explorer-avatar.walking .leg-right{animation:none!important}
