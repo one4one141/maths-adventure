@@ -174,8 +174,9 @@ function renderQuestion(){
  $("visualArea").innerHTML=visualForQuestion(q);renderManipulative(q);$("hintText").classList.add("hidden");$("hintText").textContent=q.hint;$("feedback").className="feedback hidden";$("checkAnswer").classList.remove("hidden");$("nextActivity").classList.add("hidden");
  $("hintButton").disabled=false;
  const area=$("answerArea");area.innerHTML="";
+ const answerLabel=document.createElement("p");answerLabel.className="answer-instruction";answerLabel.textContent=q.options?"Choose the answer that feels right.":"Take your time and write your answer below.";area.append(answerLabel);
  if(q.options){q.options.forEach(opt=>{const b=document.createElement("button");b.className="answer-option";b.textContent=opt;b.addEventListener("click",()=>{selectedAnswer=opt;area.querySelectorAll("button").forEach(x=>x.classList.remove("chosen"));b.classList.add("chosen");});area.append(b);});}
- else{const input=document.createElement("input");input.className="answer-input";input.id="answerInput";input.type="text";input.inputMode="decimal";input.autocomplete="off";input.placeholder="Type your answer";input.setAttribute("aria-label","Your answer");area.append(input);}
+ else{const input=document.createElement("input");input.className="answer-input";input.id="answerInput";input.type="text";input.inputMode="decimal";input.autocomplete="off";input.placeholder="Write your answer here";input.setAttribute("aria-label","Your answer");input.addEventListener("keydown",e=>{if(e.key==="Enter")checkAnswer();});area.append(input);}
  if(state.settings.readAloud)speak(q.prompt);
 }
 function startActivity(){ $("mainContent").classList.add("hidden");$("gameView").classList.add("hidden");$("activityView").classList.remove("hidden");const data=dayData(activeDate);currentIndex=0;while(currentIndex<20&&data.done.includes(currentIndex))currentIndex++;if(currentIndex>=20){showCompletion();return;}renderQuestion();window.scrollTo(0,0);}
