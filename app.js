@@ -3,7 +3,7 @@
 const $ = (id) => document.getElementById(id);
 const STORE = "mathsAdventure.v1";
 const todayKey = () => new Date().toLocaleDateString("en-CA");
-const defaultState = {age:"7-11",days:{},settings:{softMode:false,largeText:false,reduceMotion:false,readAloud:false,soundEffects:false},world:Array(100).fill("")};
+const defaultState = {age:"7-11",days:{},settings:{softMode:false,largeText:false,reduceMotion:false,readAloud:false,soundEffects:false},world:Array(100).fill(""),adventure:{gems:0,unlocked:["meadow"],completedQuests:[],collected:{},player:{x:0,y:0},resources:[]}};
 let state = loadState(), activeDate = todayKey(), monthCursor = new Date(), currentIndex = 0, currentQuestion = null, selectedAnswer = null, chosenBlock = "grass", deferredInstall = null, swRegistration = null, updateInProgress = false;
 const bands = {
  "4-7": {name:"Little Explorers",topics:["Counting","Number bonds","Adding","Shapes","Patterns","Comparing","Taking away","Measures"],max:10},
@@ -12,7 +12,7 @@ const bands = {
  "14-16": {name:"Master Builders",topics:["Percentages","Ratio","Algebra","Equations","Geometry","Pythagoras","Graphs","Probability","Statistics","Proportion"],max:1000},
  "16+": {name:"Expert Explorers",topics:["Percentages","Compound change","Algebra","Quadratics","Graphs","Trigonometry","Statistics","Probability","Proportion","Finance"],max:2000}
 };
-function loadState(){try{const saved=JSON.parse(localStorage.getItem(STORE)||"{}");const merged={...defaultState,...saved};merged.world=Array.isArray(saved.world)?[...saved.world.slice(0,100),...Array(Math.max(0,100-saved.world.length)).fill("")]:Array(100).fill("");return merged;}catch{return structuredClone(defaultState);}}
+function loadState(){try{const saved=JSON.parse(localStorage.getItem(STORE)||"{}");const merged={...defaultState,...saved};merged.world=Array.isArray(saved.world)?[...saved.world.slice(0,100),...Array(Math.max(0,100-saved.world.length)).fill("")]:Array(100).fill("");merged.adventure={...defaultState.adventure,...(saved.adventure||{})};merged.adventure.unlocked=Array.isArray(merged.adventure.unlocked)?merged.adventure.unlocked:["meadow"];merged.adventure.completedQuests=Array.isArray(merged.adventure.completedQuests)?merged.adventure.completedQuests:[];merged.adventure.collected=merged.adventure.collected&&typeof merged.adventure.collected==="object"?merged.adventure.collected:{};merged.adventure.player=merged.adventure.player||{x:0,y:0};merged.adventure.resources=Array.isArray(merged.adventure.resources)?merged.adventure.resources:[];return merged;}catch{return structuredClone(defaultState);}}
 function save(){localStorage.setItem(STORE,JSON.stringify(state));}
 function dayData(date=activeDate){if(!state.days[date])state.days[date]={done:[],attempts:{},hints:[],unlocked:false};return state.days[date];}
 function hashDate(date){return [...date].reduce((a,c)=>a+c.charCodeAt(0),0);}
@@ -207,8 +207,76 @@ function nextActivity(){
  currentIndex++;while(currentIndex<20&&data.done.includes(currentIndex))currentIndex++;
  if(currentIndex>=20){showCompletion();return;}renderQuestion();window.scrollTo({top:0,behavior:"smooth"});
 }
-function showGame(){if(!dayData().unlocked&&dayProgress()<20){toast("Complete all 20 activities to open this world.");return;}dayData().unlocked=true;save();$("mainContent").classList.add("hidden");$("activityView").classList.add("hidden");$("gameView").classList.remove("hidden");renderWorld();window.scrollTo(0,0);}
-function renderWorld(){const area=$("builderWorld");area.innerHTML="";const icons={grass:"🌿",dirt:"🟫",stone:"🪨",water:"💧",sand:"🏖️",tree:"🌳",flower:"🌼",crystal:"💎",path:"🟨"};state.world.forEach((block,i)=>{const b=document.createElement("button");b.type="button";b.className="build-cell "+(block||"empty");b.textContent=icons[block]||"";b.setAttribute("aria-label",`Square ${i+1}: ${block||"empty"}`);b.title=`Square ${i+1}: ${block||"empty"}`;b.addEventListener("click",()=>{state.world[i]=chosenBlock==="erase"?"":chosenBlock;save();renderWorld();});area.append(b);});const placed=state.world.filter(Boolean).length;$("worldCount").textContent=`${placed} blocks placed · ${100-placed} spaces free`;}
+function showGame(){if(!dayData().unlocked&&dayProgress()<20){toast("Complete all 20 activities to open this world.");return;}dayData().unlocked=true;save();$("mainContent").classList.add("hidden");$("activityView").classList.add("hidden");$("gameView").classList.remove("hidden");renderAdventure();renderWorld();window.scrollTo(0,0);}
+
+const adventureRegions={
+ meadow:{name:"Sunny Meadow",emoji:"🌼",theme:"meadow",gems:[[2,1],[6,1],[4,4],[7,5]],quest:[3,4],reward:"🌻 Meadow flower"},
+ forest:{name:"Whispering Forest",emoji:"🌲",theme:"forest",gems:[[1,2],[5,1],[6,4],[3,5]],quest:[6,2],reward:"🍄 Forest mushroom"},
+ cave:{name:"Crystal Cave",emoji:"💎",theme:"cave",gems:[[2,1],[6,2],[1,4],[5,5]],quest:[3,3],reward:"🏮 Crystal lantern"}
+};
+let activeRegion="meadow",questNumbers=null;
+function regionCollected(region){return state.adventure.collected[region]||[];}
+function regionUnlocked(region){return state.adventure.unlocked.includes(region);}
+function unlockRegions(){if(state.adventure.gems>=3&&!regionUnlocked("forest"))state.adventure.unlocked.push("forest");if(state.adventure.gems>=6&&!regionUnlocked("cave"))state.adventure.unlocked.push("cave");}
+function renderAdventure(){
+ const a=state.adventure,region=adventureRegions[activeRegion];unlockRegions();
+ $("gemCount").textContent=a.gems;
+ $("forestLock").textContent=regionUnlocked("forest")?"Unlocked":"3 gems";
+ $("caveLock").textContent=regionUnlocked("cave")?"Unlocked":"6 gems";
+ $("regionPicker").querySelectorAll("[data-region]").forEach(b=>{const id=b.dataset.region;b.disabled=!regionUnlocked(id);b.classList.toggle("active",id===activeRegion);b.setAttribute("aria-pressed",String(id===activeRegion));});
+ $("regionName").textContent=region.name;
+ const found=regionCollected(activeRegion).length;
+ $("regionProgress").textContent=found+" / "+region.gems.length+" crystals found";
+ const map=$("adventureMap");map.innerHTML="";
+ const terrain=region.theme;
+ const player=a.player||{x:0,y:0};
+ const patterns={
+  meadow:["gggggggg","ggtggggg","ggggwggg","ggggggtg","gwwggggg","gggggggg"],
+  forest:["ttggttgg","tggtttgg","ggggggtg","ttgggggg","ggtggttg","ggggtggg"],
+  cave:["rrrrrrrr","rrcgrrrr","rgrrrcgr","rrgrrrgr","rcrrrrgr","rrrrrrrr"]
+ }[terrain];
+ for(let y=0;y<6;y++)for(let x=0;x<8;x++){
+  const key=x+","+y,cell=document.createElement("button"),gem=region.gems.some(p=>p[0]===x&&p[1]===y)&&!regionCollected(activeRegion).includes(key),quest=region.quest[0]===x&&region.quest[1]===y;
+  const tile=patterns[y][x];cell.type="button";cell.className="map-tile "+(tile==="t"?"tree-tile":tile==="w"?"water-tile":tile==="r"?"rock-tile":tile==="c"?"crystal-tile":"ground-tile");
+  let symbol=tile==="t"?"🌳":tile==="w"?"💧":tile==="r"?"🪨":tile==="c"?"💎":"";
+  if(gem)symbol="💎";if(quest)symbol="🧩";if(player.x===x&&player.y===y)symbol="🧑‍🚀";
+  cell.textContent=symbol;cell.setAttribute("aria-label",player.x===x&&player.y===y?"Your explorer":gem?"Hidden crystal":quest?"Maths quest":tile==="w"?"Water":tile==="t"?"Tree":"Path");
+  cell.disabled=player.x===x&&player.y===y;cell.addEventListener("click",()=>moveExplorer(x-player.x,y-player.y));map.append(cell);
+ }
+ const completed=a.completedQuests.includes(activeRegion);
+ $("questStatus").textContent=completed?"Quest complete — "+region.reward+" earned!":"Solve this area's challenge to earn 2 crystals.";
+ $("startQuest").textContent=completed?"Quest completed":"Start quest";$("startQuest").disabled=completed;
+ $("questChallenge").classList.add("hidden");
+}
+function moveExplorer(dx,dy){
+ const player=state.adventure.player||{x:0,y:0};player.x=Math.max(0,Math.min(7,player.x+dx));player.y=Math.max(0,Math.min(5,player.y+dy));state.adventure.player=player;
+ const region=adventureRegions[activeRegion],key=player.x+","+player.y;
+ if(region.gems.some(p=>p[0]===player.x&&p[1]===player.y)&&!regionCollected(activeRegion).includes(key)){
+  state.adventure.collected[activeRegion]=[...regionCollected(activeRegion),key];state.adventure.gems++;unlockRegions();toast("You found a crystal! 💎");
+ }
+ save();renderAdventure();
+}
+function startMathQuest(){
+ if(state.adventure.completedQuests.includes(activeRegion))return;
+ const age=state.age;let x,y,prompt,answer;
+ if(age==="4-7"){x=2+Math.floor(Math.random()*5);y=1+Math.floor(Math.random()*4);prompt="A friendly fox finds "+x+" berries, then "+y+" more. How many berries altogether?";answer=x+y;}
+ else if(age==="7-11"){x=3+Math.floor(Math.random()*8);y=2+Math.floor(Math.random()*6);prompt="A builder places "+x+" rows of "+y+" blocks. How many blocks are there altogether?";answer=x*y;}
+ else if(age==="11-14"){x=20+Math.floor(Math.random()*80);y=5+Math.floor(Math.random()*6)*5;prompt="A crystal is worth "+x+" points. You collect "+y+"% of its value. How many points is that?";answer=x*y/100;}
+ else if(age==="14-16"){x=4+Math.floor(Math.random()*9);y=3+Math.floor(Math.random()*8);prompt="A square garden has sides of "+x+" metres. What is its area?";answer=x*x;}
+ else{x=3+Math.floor(Math.random()*9);y=2+Math.floor(Math.random()*8);prompt="A map scale is 1 cm to "+x+" km. A route is "+y+" cm long. How many kilometres is it?";answer=x*y;}
+ questNumbers={answer};
+ $("questPrompt").textContent=prompt;$("questAnswer").value="";$("questFeedback").textContent="";$("questChallenge").classList.remove("hidden");$("questAnswer").focus();
+}
+function checkMathQuest(){
+ if(!questNumbers)return;const raw=$("questAnswer").value.trim();if(!raw){$("questFeedback").textContent="Enter an answer when you're ready.";return;}
+ if(Math.abs(Number(raw)-questNumbers.answer)<0.0001){
+  const a=state.adventure;a.completedQuests.push(activeRegion);a.gems+=2;const reward=adventureRegions[activeRegion].reward;if(!a.resources.includes(reward))a.resources.push(reward);unlockRegions();save();questNumbers=null;renderAdventure();$("questFeedback").textContent="That's right! You earned 2 crystals and "+reward+"!";
+  $("questChallenge").classList.remove("hidden");$("questChallenge").classList.add("quest-success");toast("Maths quest complete! 2 crystals collected.");
+ }else{$("questFeedback").textContent="Not quite. Try again, or use the hint in your head: break it into smaller steps.";}
+}
+function selectRegion(region){if(!regionUnlocked(region)){toast("Find more crystals to unlock this area.");return;}activeRegion=region;state.adventure.player={x:0,y:0};save();renderAdventure();}
+
+function renderWorld(){const area=$("builderWorld");area.innerHTML="";const icons={grass:"🌿",dirt:"🟫",stone:"🪨",water:"💧",sand:"🏖️",tree:"🌳",flower:"🌼",crystal:"💎",path:"🟨",mushroom:"🍄",lantern:"🏮",portal:"🌀"};state.world.forEach((block,i)=>{const b=document.createElement("button");b.type="button";b.className="build-cell "+(block||"empty");b.textContent=icons[block]||"";b.setAttribute("aria-label",`Square ${i+1}: ${block||"empty"}`);b.title=`Square ${i+1}: ${block||"empty"}`;b.addEventListener("click",()=>{state.world[i]=chosenBlock==="erase"?"":chosenBlock;save();renderWorld();});area.append(b);});const placed=state.world.filter(Boolean).length;$("worldCount").textContent=`${placed} blocks placed · ${100-placed} spaces free`;}
 function applySettings(){document.body.classList.toggle("soft-mode",!!state.settings.softMode);document.body.classList.toggle("large-text",!!state.settings.largeText);document.body.classList.toggle("reduce-motion",!!state.settings.reduceMotion);$("softMode").checked=!!state.settings.softMode;$("largeText").checked=!!state.settings.largeText;$("reduceMotion").checked=!!state.settings.reduceMotion;$("readAloud").checked=!!state.settings.readAloud;$("soundEffects").checked=!!state.settings.soundEffects;}
 function speak(text){if(!("speechSynthesis"in window))return;window.speechSynthesis.cancel();window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));}
 let toastTimer;function toast(msg){const el=$("toast");el.textContent=msg;el.classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.add("hidden"),3000);}
@@ -221,7 +289,14 @@ $("hintButton").addEventListener("click",()=>{$("hintText").classList.remove("hi
 $("checkAnswer").addEventListener("click",checkAnswer);$("nextActivity").addEventListener("click",nextActivity);
 $("explainButton").addEventListener("click",()=>{showFeedback(currentQuestion.explain,"try");if(state.settings.readAloud)speak(currentQuestion.explain);});
 $("rewardLock").addEventListener("click",showGame);$("gameHome").addEventListener("click",()=>{$("gameView").classList.add("hidden");$("mainContent").classList.remove("hidden");renderDashboard();});
-$("blockPicker").addEventListener("click",e=>{const b=e.target.closest("button[data-block]");if(b){chosenBlock=b.dataset.block;$("blockPicker").querySelectorAll("button[data-block]").forEach(button=>{const active=button===b;button.classList.toggle("selected",active);button.setAttribute("aria-pressed",String(active));});toast(chosenBlock==="erase"?"Tap a square to remove its block.":`Selected ${b.textContent.trim()}. Tap a square to place it.`);}});
+
+$("regionPicker").addEventListener("click",e=>{const b=e.target.closest("[data-region]");if(b)selectRegion(b.dataset.region);});
+$("adventureMap").addEventListener("keydown",e=>{const moves={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};if(moves[e.key]){e.preventDefault();moveExplorer(...moves[e.key]);}});
+window.addEventListener("keydown",e=>{if($("gameView").classList.contains("hidden")||!$("questChallenge").classList.contains("hidden")||e.target.matches("input,textarea,select"))return;const moves={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};if(moves[e.key]){e.preventDefault();moveExplorer(...moves[e.key]);}});
+$("gameView").querySelector(".move-controls").addEventListener("click",e=>{const b=e.target.closest("[data-move]");if(!b)return;const moves={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};moveExplorer(...moves[b.dataset.move]);});
+$("startQuest").addEventListener("click",startMathQuest);$("checkQuest").addEventListener("click",checkMathQuest);
+$("questAnswer").addEventListener("keydown",e=>{if(e.key==="Enter")checkMathQuest();});
+$("blockPicker").addEventListener("click",e=>{const b=e.target.closest("button[data-block]");if(b){chosenBlock=b.dataset.block;const costs={mushroom:3,lantern:6,portal:8};if(costs[chosenBlock]&&state.adventure.gems<costs[chosenBlock]){toast("Collect "+costs[chosenBlock]+" crystals to unlock this decoration.");return;}$("blockPicker").querySelectorAll("button[data-block]").forEach(button=>{const active=button===b;button.classList.toggle("selected",active);button.setAttribute("aria-pressed",String(active));});toast(chosenBlock==="erase"?"Tap a square to remove its block.":`Selected ${b.textContent.trim()}. Tap a square to place it.`);}});
 $("resetWorld").addEventListener("click",()=>{if(confirm("Clear your whole world? Your completed maths activities will stay saved.")){state.world=Array(100).fill("");save();renderWorld();toast("Your building space is ready for a fresh idea.");}});
 $("settingsOpen").addEventListener("click",()=>{$("settingsDrawer").classList.remove("hidden");applySettings();});$("settingsClose").addEventListener("click",()=>$("settingsDrawer").classList.add("hidden"));
 $("saveSettings").addEventListener("click",()=>{["softMode","largeText","reduceMotion","readAloud","soundEffects"].forEach(k=>state.settings[k]=$(k).checked);save();applySettings();$("settingsDrawer").classList.add("hidden");toast("Your settings have been saved.");});
