@@ -1,6 +1,6 @@
-# Maths Adventure
+# MineMath
 
-A free, static, installable maths-learning PWA designed around calm, encouraging practice.
+A free, static, installable maths-learning PWA designed around calm, encouraging practice in a friendly block-built world.
 
 ## Included in this first build
 
@@ -38,3 +38,4 @@ The activity engine is a starter set of generated practice activities using broa
 - No account, analytics, external database or third-party runtime library is required.
 - A Google font is optionally requested while online; system fonts are used if unavailable. For a fully self-contained offline build, remove the `@import` at the top of `styles.css`.
 - The service worker caches same-origin app files. Keep the cache version updated when publishing substantial changes.
+- The previous app title was Maths Adventure; the internal local-storage key is retained so existing learning progress is not lost by this rename.
