@@ -118,6 +118,29 @@
       <article class="panel game-card">
         <p class="eyebrow">YOU DID IT!</p><h1>Welcome to Block Builder</h1>
         <p class="intro">Your learning adventure opened a little world just for you. Build a cosy place, one block at a time.</p>
+        <section class="explorer-panel" aria-labelledby="explorerTitle">
+          <div class="explorer-heading"><div><p class="eyebrow">EXPLORE · DISCOVER · COLLECT</p><h2 id="explorerTitle">Adventure world</h2><p class="muted small">Walk around, find crystals and solve friendly maths quests.</p></div><div class="gem-total" aria-live="polite">💎 <strong id="gemCount">0</strong></div></div>
+          <div class="region-picker" id="regionPicker" aria-label="Choose an area">
+            <button type="button" data-region="meadow" aria-pressed="true">🌼 Meadow</button>
+            <button type="button" data-region="forest" aria-pressed="false">🌲 Forest <small id="forestLock">3 gems</small></button>
+            <button type="button" data-region="cave" aria-pressed="false">💎 Crystal cave <small id="caveLock">6 gems</small></button>
+          </div>
+          <div class="explore-scene">
+            <div class="scene-caption"><strong id="regionName">Sunny Meadow</strong><span id="regionProgress">Find the hidden crystals</span></div>
+            <div class="adventure-map" id="adventureMap" role="group" aria-label="Adventure map"></div>
+            <div class="move-controls" aria-label="Move your character">
+              <span>Move your explorer</span>
+              <div class="dpad"><button type="button" data-move="up" aria-label="Move up">↑</button><button type="button" data-move="left" aria-label="Move left">←</button><button type="button" data-move="down" aria-label="Move down">↓</button><button type="button" data-move="right" aria-label="Move right">→</button></div>
+            </div>
+          </div>
+          <div class="quest-row"><div><b>🧩 Maths quest</b><small id="questStatus">A little challenge is waiting in this area.</small></div><button class="secondary-button" id="startQuest">Start quest</button></div>
+          <div class="quest-challenge hidden" id="questChallenge">
+            <p class="eyebrow">A FRIENDLY CHALLENGE</p><h3 id="questPrompt">Ready?</h3>
+            <div class="quest-answer-row"><input id="questAnswer" inputmode="decimal" type="text" placeholder="Your answer" aria-label="Maths quest answer"><button class="primary-button" id="checkQuest">Check answer</button></div>
+            <small id="questFeedback" role="status"></small>
+          </div>
+          <p class="muted small explorer-help">Use the arrow buttons or your keyboard arrows. Find the 💎 crystals and complete each area's maths quest to earn more.</p>
+        </section>
         <div class="world-toolbar">
           <div><b>Build your world</b><small id="worldCount">0 blocks placed · 100 spaces</small></div>
           <span class="world-size-tag">10 × 10 world</span>
@@ -133,6 +156,9 @@
           <button type="button" data-block="flower" aria-pressed="false">🌼<span>Flower</span></button>
           <button type="button" data-block="crystal" aria-pressed="false">💎<span>Crystal</span></button>
           <button type="button" data-block="path" aria-pressed="false">🟨<span>Path</span></button>
+          <button type="button" data-block="mushroom" aria-pressed="false">🍄<span>Mushroom</span></button>
+          <button type="button" data-block="lantern" aria-pressed="false">🏮<span>Lantern</span></button>
+          <button type="button" data-block="portal" aria-pressed="false">🌀<span>Portal</span></button>
           <button type="button" data-block="erase" aria-pressed="false">🧽<span>Erase</span></button>
         </div>
         <p class="muted small">Choose a block, then tap any square to build. Your world saves automatically on this device.</p>
