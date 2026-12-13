@@ -1,6 +1,6 @@
 {
-  "name": "Maths Adventure",
-  "short_name": "Maths Adventure",
+  "name": "MineMath",
+  "short_name": "MineMath",
   "description": "A friendly offline maths learning adventure.",
   "start_url": "./",
   "scope": "./",
