@@ -3,7 +3,7 @@
 const $ = (id) => document.getElementById(id);
 const STORE = "mathsAdventure.v1";
 const todayKey = () => new Date().toLocaleDateString("en-CA");
-const defaultState = {age:"7-11",days:{},settings:{softMode:false,largeText:false,reduceMotion:false,readAloud:false,soundEffects:false},world:Array(24).fill("")};
+const defaultState = {age:"7-11",days:{},settings:{softMode:false,largeText:false,reduceMotion:false,readAloud:false,soundEffects:false},world:Array(100).fill("")};
 let state = loadState(), activeDate = todayKey(), monthCursor = new Date(), currentIndex = 0, currentQuestion = null, selectedAnswer = null, chosenBlock = "grass", deferredInstall = null, swRegistration = null, updateInProgress = false;
 const bands = {
  "4-7": {name:"Little Explorers",topics:["Counting","Number bonds","Adding","Shapes","Patterns","Comparing","Taking away","Measures"],max:10},
@@ -12,7 +12,7 @@ const bands = {
  "14-16": {name:"Master Builders",topics:["Percentages","Ratio","Algebra","Equations","Geometry","Pythagoras","Graphs","Probability","Statistics","Proportion"],max:1000},
  "16+": {name:"Expert Explorers",topics:["Percentages","Compound change","Algebra","Quadratics","Graphs","Trigonometry","Statistics","Probability","Proportion","Finance"],max:2000}
 };
-function loadState(){try{return {...defaultState,...JSON.parse(localStorage.getItem(STORE)||"{}")};}catch{return structuredClone(defaultState);}}
+function loadState(){try{const saved=JSON.parse(localStorage.getItem(STORE)||"{}");const merged={...defaultState,...saved};merged.world=Array.isArray(saved.world)?[...saved.world.slice(0,100),...Array(Math.max(0,100-saved.world.length)).fill("")]:Array(100).fill("");return merged;}catch{return structuredClone(defaultState);}}
 function save(){localStorage.setItem(STORE,JSON.stringify(state));}
 function dayData(date=activeDate){if(!state.days[date])state.days[date]={done:[],attempts:{},hints:[],unlocked:false};return state.days[date];}
 function hashDate(date){return [...date].reduce((a,c)=>a+c.charCodeAt(0),0);}
@@ -208,7 +208,7 @@ function nextActivity(){
  if(currentIndex>=20){showCompletion();return;}renderQuestion();window.scrollTo({top:0,behavior:"smooth"});
 }
 function showGame(){if(!dayData().unlocked&&dayProgress()<20){toast("Complete all 20 activities to open this world.");return;}dayData().unlocked=true;save();$("mainContent").classList.add("hidden");$("activityView").classList.add("hidden");$("gameView").classList.remove("hidden");renderWorld();window.scrollTo(0,0);}
-function renderWorld(){const area=$("builderWorld");area.innerHTML="";state.world.forEach((block,i)=>{const b=document.createElement("button");b.className="build-cell "+(block||"");b.textContent=block==="grass"?"🌿":block==="stone"?"🪨":block==="flower"?"🌼":block==="water"?"💧":"";b.setAttribute("aria-label",`Build square ${i+1}`);b.addEventListener("click",()=>{state.world[i]=chosenBlock;save();renderWorld();});area.append(b);});}
+function renderWorld(){const area=$("builderWorld");area.innerHTML="";const icons={grass:"🌿",dirt:"🟫",stone:"🪨",water:"💧",sand:"🏖️",tree:"🌳",flower:"🌼",crystal:"💎",path:"🟨"};state.world.forEach((block,i)=>{const b=document.createElement("button");b.type="button";b.className="build-cell "+(block||"empty");b.textContent=icons[block]||"";b.setAttribute("aria-label",`Square ${i+1}: ${block||"empty"}`);b.title=`Square ${i+1}: ${block||"empty"}`;b.addEventListener("click",()=>{state.world[i]=chosenBlock==="erase"?"":chosenBlock;save();renderWorld();});area.append(b);});const placed=state.world.filter(Boolean).length;$("worldCount").textContent=`${placed} blocks placed · ${100-placed} spaces free`;}
 function applySettings(){document.body.classList.toggle("soft-mode",!!state.settings.softMode);document.body.classList.toggle("large-text",!!state.settings.largeText);document.body.classList.toggle("reduce-motion",!!state.settings.reduceMotion);$("softMode").checked=!!state.settings.softMode;$("largeText").checked=!!state.settings.largeText;$("reduceMotion").checked=!!state.settings.reduceMotion;$("readAloud").checked=!!state.settings.readAloud;$("soundEffects").checked=!!state.settings.soundEffects;}
 function speak(text){if(!("speechSynthesis"in window))return;window.speechSynthesis.cancel();window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));}
 let toastTimer;function toast(msg){const el=$("toast");el.textContent=msg;el.classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.add("hidden"),3000);}
@@ -221,8 +221,8 @@ $("hintButton").addEventListener("click",()=>{$("hintText").classList.remove("hi
 $("checkAnswer").addEventListener("click",checkAnswer);$("nextActivity").addEventListener("click",nextActivity);
 $("explainButton").addEventListener("click",()=>{showFeedback(currentQuestion.explain,"try");if(state.settings.readAloud)speak(currentQuestion.explain);});
 $("rewardLock").addEventListener("click",showGame);$("gameHome").addEventListener("click",()=>{$("gameView").classList.add("hidden");$("mainContent").classList.remove("hidden");renderDashboard();});
-$("blockPicker").addEventListener("click",e=>{const b=e.target.closest("button[data-block]");if(b){chosenBlock=b.dataset.block;toast("Choose an empty square to place your block.");}});
-$("resetWorld").addEventListener("click",()=>{if(confirm("Start a fresh build? Your completed maths activities will stay saved.")){state.world=Array(24).fill("");save();renderWorld();}});
+$("blockPicker").addEventListener("click",e=>{const b=e.target.closest("button[data-block]");if(b){chosenBlock=b.dataset.block;$("blockPicker").querySelectorAll("button[data-block]").forEach(button=>{const active=button===b;button.classList.toggle("selected",active);button.setAttribute("aria-pressed",String(active));});toast(chosenBlock==="erase"?"Tap a square to remove its block.":`Selected ${b.textContent.trim()}. Tap a square to place it.`);}});
+$("resetWorld").addEventListener("click",()=>{if(confirm("Clear your whole world? Your completed maths activities will stay saved.")){state.world=Array(100).fill("");save();renderWorld();toast("Your building space is ready for a fresh idea.");}});
 $("settingsOpen").addEventListener("click",()=>{$("settingsDrawer").classList.remove("hidden");applySettings();});$("settingsClose").addEventListener("click",()=>$("settingsDrawer").classList.add("hidden"));
 $("saveSettings").addEventListener("click",()=>{["softMode","largeText","reduceMotion","readAloud","soundEffects"].forEach(k=>state.settings[k]=$(k).checked);save();applySettings();$("settingsDrawer").classList.add("hidden");toast("Your settings have been saved.");});
 
