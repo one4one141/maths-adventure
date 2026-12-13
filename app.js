@@ -84,11 +84,57 @@ function renderCalendar(){
  btn.setAttribute("aria-label",`${d} ${monthCursor.toLocaleDateString(undefined,{month:"long"})}${data?.done?.length===20?", completed":""}`);
  btn.addEventListener("click",()=>{activeDate=date;renderDashboard();startActivity();});grid.append(btn);}
 }
+function visualForQuestion(q){
+ if(q.visual)return q.visual;
+ const p=q.prompt,nums=[...p.matchAll(/\d+(?:\.\d+)?/g)].map(m=>Number(m[0]));
+ const tile=(n,kind="grass")=>Array.from({length:Math.min(n,36)},(_,i)=>'<i class="visual-block '+kind+'">'+(kind==="blue"?"•":"")+'</i>').join("");
+ const card=(emoji,label,value)=>'<div class="visual-card"><span class="visual-emoji">'+emoji+'</span><small>'+label+'</small><strong>'+value+'</strong></div>';
+ let html="";
+ let m;
+ if((m=p.match(/(\d+) rows with (\d+) blocks/i))){
+  const rows=+m[1],cols=+m[2];html='<div class="visual-caption">Build equal rows</div><div class="visual-array">'+Array.from({length:rows},()=>'<div class="visual-row">'+tile(cols)+'</div>').join("")+'</div><div class="visual-equation">'+rows+' rows × '+cols+' blocks</div>';
+ }else if((m=p.match(/Share (\d+) blocks equally into (\d+) groups/i))){
+  const total=+m[1],groups=+m[2],each=Math.floor(total/groups);html='<div class="visual-caption">Share the blocks equally</div><div class="visual-groups">'+Array.from({length:groups},()=>'<div class="visual-group">'+tile(each,"blue")+'</div>').join("")+'</div><div class="visual-equation">'+total+' blocks ÷ '+groups+' groups</div>';
+ }else if((m=p.match(/half of (\d+)/i))){
+  const total=+m[1],half=total/2;html='<div class="visual-caption">Split into two equal parts</div><div class="visual-halves"><div>'+tile(half)+'</div><div>'+tile(half,"blue")+'</div></div><div class="visual-equation">½ of '+total+' · '+half+' in each half</div>';
+ }else if((m=p.match(/rectangle is (\d+) cm(?: long and)?(?: by| wide and) (\d+)/i)||p.match(/rectangle is (\d+) cm by (\d+)/i))){
+  const a=+m[1],b=+m[2];html='<div class="visual-caption">Rectangle area · count the square units</div><div class="visual-grid" style="--cols:'+Math.min(b,10)+'">'+Array.from({length:Math.min(a*b,60)},()=>'<i></i>').join("")+'</div><div class="visual-equation">'+a+' × '+b+' square units</div>';
+ }else if((m=p.match(/reduced by (\d+)%/i))){
+  const pct=+m[1];html='<div class="visual-caption">A price reduction</div><div class="visual-percent"><span style="width:'+pct+'%"></span></div><div class="visual-equation">'+pct+'% of the price is taken off</div>';
+ }else if((m=p.match(/x \+ (\d+) = (\d+)/i))){
+  html='<div class="visual-caption">Keep both sides balanced</div><div class="visual-balance"><span>❔ + '+m[1]+'</span><b>＝</b><span>'+m[2]+'</span></div><div class="visual-equation">Undo the addition to find x</div>';
+ }else if((m=p.match(/angle on a straight line is (\d+)°/i))){
+  const angle=+m[1];html='<div class="visual-caption">Angles on a straight line add to 180°</div><div class="visual-angle"><span style="--angle:'+angle+'deg"></span></div><div class="visual-equation">'+angle+'° + ? = 180°</div>';
+ }else if((m=p.match(/bag has (\d+) red and (\d+) blue counters/i))){
+  const red=+m[1],blue=+m[2];html='<div class="visual-caption">Counters in the bag</div><div class="visual-counters">'+Array.from({length:red},()=>'<i class="counter red"></i>').join("")+Array.from({length:blue},()=>'<i class="counter blue"></i>').join("")+'</div><div class="visual-equation">'+red+' red out of '+(red+blue)+' counters</div>';
+ }else if((m=p.match(/recipe uses (\d+) cups of flour for (\d+) cakes/i))){
+  html='<div class="visual-caption">Double the recipe</div><div class="visual-recipe">'+card("🥣","Flour",m[1]+" cups")+card("🎂","Cakes",m[2]+" cakes")+card("🥣","Flour × 2",(m[1]*2)+" cups")+'</div>';
+ }else if((m=p.match(/spinner has (\d+) equal sections/i))){
+  html='<div class="visual-caption">One equal section of the spinner</div><div class="visual-spinner">'+Array.from({length:Math.min(+m[1],12)},(_,i)=>'<i style="--i:'+i+'"></i>').join("")+'</div><div class="visual-equation">1 part out of '+m[1]+'</div>';
+ }else if((m=p.match(/costs £(\d+).*pay with £10/i))){
+  html='<div class="visual-caption">Pay with a ten-pound note</div><div class="visual-money">'+card("🪙","Cost","£"+m[1])+card("💷","You pay","£10")+card("🪙","Change","?")+'</div>';
+ }else if((m=p.match(/(\d+) toy cars/i))){
+  html='<div class="visual-caption">Each car has four wheels</div><div class="visual-cars">'+Array.from({length:Math.min(+m[1],6)},()=>'<span>🚗</span>').join("")+'</div><div class="visual-equation">'+m[1]+' cars × 4 wheels</div>';
+ }else if((m=p.match(/pattern goes red, blue, red, blue/i))){
+  html='<div class="visual-caption">What colour comes next?</div><div class="visual-pattern"><i class="red"></i><i class="blue"></i><i class="red"></i><i class="blue"></i><i class="mystery">?</i></div>';
+ }else if((m=p.match(/What is (\d+) × (\d+)\?/i))){
+  html='<div class="visual-caption">Multiplication makes equal groups</div><div class="visual-groups">'+Array.from({length:Math.min(+m[1],8)},()=>'<div class="visual-group">'+tile(Math.min(+m[2],10))+'</div>').join("")+'</div><div class="visual-equation">'+m[1]+' groups of '+m[2]+'</div>';
+ }else if((m=p.match(/(\d+) × (\d+)/))){
+  html='<div class="visual-caption">Work with the numbers</div><div class="visual-number-cards">'+card("🧱","First number",m[1])+card("✖️","Multiply",m[2])+'</div>';
+ }else if((m=p.match(/(\d+) ÷ (\d+)/))){
+  html='<div class="visual-caption">Division is equal sharing</div><div class="visual-number-cards">'+card("🧱","Total",m[1])+card("🧺","Groups",m[2])+'</div>';
+ }else if(p.match(/circle|square|triangle/i)){
+  html='<div class="visual-shapes"><div class="shape-circle">●</div><div class="shape-square">■</div><div class="shape-triangle">▲</div></div><div class="visual-caption">Look at the sides and corners</div>';
+ }else if(nums.length>=2){
+  html='<div class="visual-caption">Your number challenge</div><div class="visual-number-cards">'+card("🔢","Number one",nums[0])+card("➕","Number two",nums[1])+'</div>';
+ }
+ return html||'<div class="visual-caption">Think it through, one step at a time</div><div class="visual-generic">🧱　🔢　🧱</div>';
+}
 function renderQuestion(){
  const q=makeQuestion(currentIndex,activeDate),data=dayData(activeDate);currentQuestion=q;selectedAnswer=null;
  $("activityStep").textContent=`Activity ${currentIndex+1} of 20`;$("activityTopic").textContent=q.topic;$("activityBar").style.width=(data.done.length/20*100)+"%";
  $("activityBadge").textContent=q.icon;$("activityType").textContent=q.topic.toUpperCase();$("questionTitle").textContent=["Let's try this!","A little building challenge","Can you work it out?","Let's explore numbers!"][currentIndex%4];$("questionPrompt").textContent=q.prompt;
- $("visualArea").innerHTML=q.visual||"";$("hintText").classList.add("hidden");$("hintText").textContent=q.hint;$("feedback").className="feedback hidden";$("checkAnswer").classList.remove("hidden");$("nextActivity").classList.add("hidden");
+ $("visualArea").innerHTML=visualForQuestion(q);$("hintText").classList.add("hidden");$("hintText").textContent=q.hint;$("feedback").className="feedback hidden";$("checkAnswer").classList.remove("hidden");$("nextActivity").classList.add("hidden");
  $("hintButton").disabled=false;
  const area=$("answerArea");area.innerHTML="";
  if(q.options){q.options.forEach(opt=>{const b=document.createElement("button");b.className="answer-option";b.textContent=opt;b.addEventListener("click",()=>{selectedAnswer=opt;area.querySelectorAll("button").forEach(x=>x.classList.remove("chosen"));b.classList.add("chosen");});area.append(b);});}
