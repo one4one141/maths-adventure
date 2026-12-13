@@ -130,11 +130,63 @@ function visualForQuestion(q){
  }
  return html||'<div class="visual-caption">Think it through, one step at a time</div><div class="visual-generic">🧱　🔢　🧱</div>';
 }
+function renderManipulative(q){
+ const p=q.prompt,area=$("visualArea");
+ let html="",config=null;
+ let m;
+ if((m=p.match(/You have (\d+) blocks and find (\d+) more/i))){
+  config={kind:"stepper",start:+m[1],target:+m[1]+ +m[2],operation:"add",label:"Add blocks to your pile",unit:"blocks"};
+ }else if((m=p.match(/A chest has (\d+) gems\. You use (\d+)/i))){
+  config={kind:"stepper",start:+m[1],target:+m[1]- +m[2],operation:"subtract",label:"Take gems out of the chest",unit:"gems"};
+ }else if((m=p.match(/There are (\d+) rows with (\d+) blocks in each row/i))){
+  config={kind:"array",rows:+m[1],cols:+m[2],label:"Build the same number of rows and blocks"};
+ }else if((m=p.match(/What is (\d+) × (\d+)\?/i)||p.match(/Calculate (\d+) × (\d+)\./i))){
+  config={kind:"array",rows:+m[1],cols:+m[2],label:"Build the multiplication array"};
+ }else if((m=p.match(/Share (\d+) blocks equally into (\d+) groups/i))){
+  config={kind:"share",total:+m[1],groups:+m[2],label:"Share every block between the groups"};
+ }else if((m=p.match(/What is one half of (\d+)\?/i))){
+  config={kind:"halves",total:+m[1],label:"Move blocks between the two halves"};
+ }else if((m=p.match(/rectangle is (\d+) cm(?: long and| by) (\d+)(?: cm wide)?/i))){
+  config={kind:"area",rows:+m[1],cols:+m[2],label:"Tap each square to count the area"};
+ }
+ if(!config)return;
+ if(config.kind==="stepper"){
+  html='<div class="manipulative" data-kind="stepper" data-value="'+config.start+'" data-target="'+config.target+'"><div class="manip-title">👐 '+config.label+'</div><div class="manip-blocks" id="manipBlocks"></div><div class="manip-controls"><button type="button" data-step="-1" aria-label="Remove one '+config.unit+'">−</button><strong id="manipValue">'+config.start+'</strong><button type="button" data-step="1" aria-label="Add one '+config.unit+'">+</button></div><small>Use the buttons to '+(config.operation==="add"?"add":"take away")+' one at a time.</small></div>';
+ }else if(config.kind==="array"){
+  html='<div class="manipulative" data-kind="array" data-rows="'+config.rows+'" data-cols="'+config.cols+'"><div class="manip-title">🧱 '+config.label+'</div><div class="manip-array" id="manipArray"></div><div class="manip-controls"><button type="button" data-dim="rows" data-step="-1" aria-label="Fewer rows">− row</button><strong id="manipValue">'+(config.rows*config.cols)+'</strong><button type="button" data-dim="rows" data-step="1" aria-label="More rows">+ row</button><button type="button" data-dim="cols" data-step="-1" aria-label="Fewer blocks in each row">− each</button><button type="button" data-dim="cols" data-step="1" aria-label="More blocks in each row">+ each</button></div><small>Try building the array shown in the question.</small></div>';
+ }else if(config.kind==="share"){
+  html='<div class="manipulative" data-kind="share" data-total="'+config.total+'" data-groups="'+config.groups+'" data-next="0"><div class="manip-title">🧺 '+config.label+'</div><div class="share-pile" id="sharePile"></div><div class="share-groups" id="shareGroups"></div><div class="manip-controls"><button type="button" data-share="1">Give next block to a group →</button><button type="button" data-share="reset">Start again</button></div><small id="shareStatus">Tap to share the blocks one by one.</small></div>';
+ }else if(config.kind==="halves"){
+  html='<div class="manipulative" data-kind="halves" data-total="'+config.total+'"><div class="manip-title">🍕 '+config.label+'</div><div class="half-trays"><div><b>Half A</b><div class="half-tray" id="halfA"></div></div><div><b>Half B</b><div class="half-tray" id="halfB"></div></div></div><div class="manip-controls"><button type="button" data-half="move">Move next block →</button><button type="button" data-half="reset">Start again</button></div><small id="halfStatus">Move the blocks so both halves are equal.</small></div>';
+ }else if(config.kind==="area"){
+  html='<div class="manipulative" data-kind="area" data-rows="'+config.rows+'" data-cols="'+config.cols+'"><div class="manip-title">📐 '+config.label+'</div><div class="area-tiles" id="areaTiles"></div><div class="manip-controls"><strong id="manipValue">0 / '+(config.rows*config.cols)+' counted</strong><button type="button" data-area="reset">Reset count</button></div><small>Tap a square once to count it.</small></div>';
+ }
+ const wrap=document.createElement("div");wrap.innerHTML=html;area.append(wrap.firstElementChild);
+ const model=area.querySelector(".manipulative");
+ const block=(label="")=>'<i class="manip-tile">'+label+'</i>';
+ if(config.kind==="stepper"){
+  const draw=()=>{const n=Number(model.dataset.value);$("manipValue").textContent=n;$("manipBlocks").innerHTML=Array.from({length:Math.min(n,40)},()=>block()).join("");};
+  draw();model.addEventListener("click",e=>{const btn=e.target.closest("[data-step]");if(!btn)return;const next=Math.max(0,Math.min(40,Number(model.dataset.value)+Number(btn.dataset.step)));model.dataset.value=next;draw();selectedAnswer=next;});
+ }else if(config.kind==="array"){
+  const draw=()=>{const rows=Number(model.dataset.rows),cols=Number(model.dataset.cols);$("manipValue").textContent=rows*cols;$("manipArray").style.setProperty("--cols",Math.min(cols,12));$("manipArray").innerHTML=Array.from({length:Math.min(rows,12)},()=>'<div>'+Array.from({length:Math.min(cols,12)},()=>block()).join("")+'</div>').join("");selectedAnswer=rows*cols;};
+  draw();model.addEventListener("click",e=>{const btn=e.target.closest("[data-dim]");if(!btn)return;const key=btn.dataset.dim,limit=key==="rows"?12:12,next=Math.max(1,Math.min(limit,Number(model.dataset[key])+Number(btn.dataset.step)));model.dataset[key]=next;draw();});
+ }else if(config.kind==="share"){
+  const assigned=Array(config.groups).fill(0);let next=0;
+  const draw=()=>{$("sharePile").innerHTML=Array.from({length:config.total-next},()=>block()).join("");$("shareGroups").innerHTML=assigned.map((n,i)=>'<div class="share-group"><b>Group '+(i+1)+'</b><span>'+Array.from({length:n},()=>block()).join("")+'</span><strong>'+n+'</strong></div>').join("");$("shareStatus").textContent=next===config.total?"All blocks shared. Are the groups equal?":(config.total-next)+" blocks left to share.";if(next===config.total&&assigned.every(n=>n===assigned[0]))selectedAnswer=assigned[0];else selectedAnswer=null;};
+  draw();model.addEventListener("click",e=>{const btn=e.target.closest("[data-share]");if(!btn)return;if(btn.dataset.share==="reset"){assigned.fill(0);next=0;}else if(next<config.total){assigned[next%config.groups]++;next++;}draw();});
+ }else if(config.kind==="halves"){
+  let moved=0;const draw=()=>{$("halfA").innerHTML=Array.from({length:config.total-moved},()=>block()).join("");$("halfB").innerHTML=Array.from({length:moved},()=>block("✓")).join("");$("halfStatus").textContent=moved===config.total?"All blocks moved. Both halves should match.":"Move one block at a time.";selectedAnswer=moved===config.total/2?moved:null;};
+  draw();model.addEventListener("click",e=>{const btn=e.target.closest("[data-half]");if(!btn)return;if(btn.dataset.half==="reset")moved=0;else if(moved<config.total)moved++;draw();});
+ }else if(config.kind==="area"){
+  let counted=new Set();const total=config.rows*config.cols;const draw=()=>{$("areaTiles").innerHTML=Array.from({length:Math.min(total,100)},(_,i)=>'<button type="button" class="area-tile '+(counted.has(i)?"counted":"")+'" data-tile="'+i+'" aria-label="Square '+(i+1)+(counted.has(i)?", counted":"")+'">'+(counted.has(i)?"✓":"")+'</button>').join("");$("manipValue").textContent=counted.size+" / "+total+" counted";selectedAnswer=counted.size===total?total:null;};
+  draw();model.addEventListener("click",e=>{const tile=e.target.closest("[data-tile]");if(tile){const i=Number(tile.dataset.tile);if(counted.has(i))counted.delete(i);else counted.add(i);draw();return;}if(e.target.closest("[data-area=reset]")){counted.clear();draw();}});
+ }
+}
 function renderQuestion(){
  const q=makeQuestion(currentIndex,activeDate),data=dayData(activeDate);currentQuestion=q;selectedAnswer=null;
  $("activityStep").textContent=`Activity ${currentIndex+1} of 20`;$("activityTopic").textContent=q.topic;$("activityBar").style.width=(data.done.length/20*100)+"%";
  $("activityBadge").textContent=q.icon;$("activityType").textContent=q.topic.toUpperCase();$("questionTitle").textContent=["Let's try this!","A little building challenge","Can you work it out?","Let's explore numbers!"][currentIndex%4];$("questionPrompt").textContent=q.prompt;
- $("visualArea").innerHTML=visualForQuestion(q);$("hintText").classList.add("hidden");$("hintText").textContent=q.hint;$("feedback").className="feedback hidden";$("checkAnswer").classList.remove("hidden");$("nextActivity").classList.add("hidden");
+ $("visualArea").innerHTML=visualForQuestion(q);renderManipulative(q);$("hintText").classList.add("hidden");$("hintText").textContent=q.hint;$("feedback").className="feedback hidden";$("checkAnswer").classList.remove("hidden");$("nextActivity").classList.add("hidden");
  $("hintButton").disabled=false;
  const area=$("answerArea");area.innerHTML="";
  if(q.options){q.options.forEach(opt=>{const b=document.createElement("button");b.className="answer-option";b.textContent=opt;b.addEventListener("click",()=>{selectedAnswer=opt;area.querySelectorAll("button").forEach(x=>x.classList.remove("chosen"));b.classList.add("chosen");});area.append(b);});}
@@ -142,7 +194,7 @@ function renderQuestion(){
  if(state.settings.readAloud)speak(q.prompt);
 }
 function startActivity(){ $("mainContent").classList.add("hidden");$("gameView").classList.add("hidden");$("activityView").classList.remove("hidden");const data=dayData(activeDate);currentIndex=0;while(currentIndex<20&&data.done.includes(currentIndex))currentIndex++;if(currentIndex>=20){showCompletion();return;}renderQuestion();window.scrollTo(0,0);}
-function answerValue(){if(currentQuestion.options)return selectedAnswer;return $("answerInput")?.value.trim()??"";}
+function answerValue(){if(selectedAnswer!==null)return selectedAnswer;if(currentQuestion.options)return selectedAnswer;return $("answerInput")?.value.trim()??"";}
 function isCorrect(value,expected){if(typeof expected==="number"){if(value==="")return false;return Number(value)===expected;}return String(value).trim().toLowerCase()===String(expected).trim().toLowerCase();}
 function checkAnswer(){
  const value=answerValue(),data=dayData(activeDate);if(value===""){showFeedback("That's okay. Choose an answer or type one when you're ready.","try");return;}
