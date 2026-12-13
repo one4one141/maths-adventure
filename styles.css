@@ -337,3 +337,89 @@ body.reduce-motion .explorer-avatar.walking .avatar-body,body.reduce-motion .exp
  .activity-actions .primary-button{order:1}
 }
 @media(prefers-reduced-motion:reduce){.answer-option,.activity-actions button{transition:none!important}}
+
+
+/* MineMath full-screen illustrated activity mode — v13 */
+.app-shell:has(#activityView:not(.hidden)){max-width:none;padding:0}
+.app-shell:has(#activityView:not(.hidden))>.topbar,
+.app-shell:has(#activityView:not(.hidden))>footer{display:none}
+.activity-view{position:fixed;inset:0;z-index:15;display:flex;flex-direction:column;gap:0;max-width:none;width:100%;height:100dvh;min-height:100vh;overflow-y:auto;overscroll-behavior:contain;margin:0;padding:clamp(12px,2vw,26px) clamp(14px,3vw,42px) 22px;background:linear-gradient(135deg,#25c6d4 0%,#52dce0 34%,#f1a5e8 34%,#e9a8e7 70%,#ffd2a0 70%,#ffe6b7 100%)}
+.activity-top{width:100%;max-width:1420px;margin:0 auto 10px;min-height:48px}
+.activity-top .quiet-button{background:#ffffffdf;border:2px solid #fff;border-radius:14px;color:#31546c;padding:10px 16px}
+.activity-progress-label{gap:8px}
+.activity-progress-label #activityStep,.activity-progress-label #activityTopic{background:#fff;color:#31546c;border:2px solid #d9ecf3;border-radius:13px;font-size:13px;padding:8px 13px}
+.activity-top .icon-button{background:#fff;border:2px solid #fff;border-radius:13px}
+.activity-track{width:100%;max-width:1420px;margin:0 auto 14px;height:12px;background:#ffffff9c;border:2px solid #fff}
+.activity-track div{background:linear-gradient(90deg,#ffb934,#75d46d)}
+.activity-card{width:100%;max-width:1420px;flex:1;margin:0 auto;padding:clamp(18px,2.5vw,34px);display:grid;grid-template-columns:minmax(280px,.82fr) minmax(0,1.18fr);grid-template-areas:"heading heading" "prompt visual" "answer visual" "hint visual" "feedback feedback" "actions actions";gap:clamp(12px,1.8vw,22px);align-content:start;align-items:stretch;border:5px solid #fff;border-radius:30px;background:linear-gradient(145deg,#fff 0%,#fffdf7 100%);box-shadow:0 12px 0 #5b7c9c30,0 20px 55px #34526a30;text-align:left}
+.question-heading{grid-area:heading;justify-content:flex-start;max-width:none;width:100%;margin:0;padding:0 0 12px;border-bottom:2px solid #edf1ed}
+.question-heading .activity-badge{flex-basis:70px;width:70px;height:70px;font-size:38px;border-radius:22px;background:linear-gradient(145deg,#ffe28a,#ffc65a);border:3px solid #f5b844;box-shadow:inset 0 -5px #e9a63d,0 4px 0 #e7edf0}
+.activity-card h1{font-size:clamp(26px,3vw,40px)}
+.question-prompt-wrap{grid-area:prompt;max-width:none;width:100%;margin:0;padding:clamp(17px,2vw,26px);border:3px solid #8b5ed2;border-radius:22px;background:linear-gradient(145deg,#f8efff,#fff);box-shadow:inset 0 -5px #eee2fa}
+.content-label{font-size:12px;letter-spacing:1.3px}
+.question-prompt{font-size:clamp(20px,2.2vw,29px);line-height:1.42;color:#284b62;font-weight:900}
+.question-visual-wrap{grid-area:visual;display:flex;flex-direction:column;justify-content:center;max-width:none;width:100%;min-height:330px;margin:0;padding:clamp(16px,2vw,28px);border:4px solid #3988dc;border-radius:24px;background:linear-gradient(150deg,#fff 0%,#f4fbff 100%);box-shadow:inset 0 -6px #e4f2ff}
+.question-visual-wrap .content-label{color:#3980b9}
+.visual-area{width:100%;flex:1;align-content:center;min-height:220px;margin:8px auto 0;gap:clamp(8px,1.4vw,16px)}
+.question-answer-wrap{grid-area:answer;max-width:none;width:100%;margin:0;padding:clamp(15px,1.8vw,22px);border:3px solid #e5a43c;border-radius:22px;background:linear-gradient(145deg,#fff4d7,#fffdf6);box-shadow:inset 0 -5px #f7e6bb}
+.question-answer-wrap .content-label{color:#9c6c24}
+.answer-area{gap:12px;margin:10px auto 0}
+.answer-option{min-width:clamp(76px,8vw,112px);min-height:clamp(66px,8vw,92px);font-size:clamp(25px,3vw,36px);border:3px solid #d6e3ee;border-radius:19px;background:linear-gradient(145deg,#fff,#f1f7ff);box-shadow:0 5px 0 #cbd9e5;color:#31516b}
+.answer-option:nth-of-type(2){background:linear-gradient(145deg,#fff,#eaf8ee)}
+.answer-option:nth-of-type(3){background:linear-gradient(145deg,#fff,#fff0f7)}
+.answer-option.chosen{border-color:#7c4ac7;background:#f2e8ff;box-shadow:0 0 0 4px #7c4ac733,0 5px 0 #d3c0e9}
+.answer-input{max-width:100%;width:100%;min-height:72px;font-size:30px;border:3px solid #e7bd69;border-radius:18px;background:#fff}
+.answer-instruction{font-size:15px}
+.hint-area{grid-area:hint;max-width:none;width:100%;margin:0}
+.hint-button{background:#fff4cb;border:2px solid #f1d47c;font-size:15px}
+.feedback{grid-area:feedback;width:100%;max-width:none;margin:0}
+.activity-actions{grid-area:actions;max-width:none;width:100%;margin:0;justify-content:flex-end}
+.activity-actions button{min-width:190px;min-height:62px;border-radius:17px;font-size:17px}
+.activity-actions .primary-button{background:linear-gradient(145deg,#ff9b35,#f47727);box-shadow:inset 0 -5px #d95e1e,0 5px 0 #f2d5bd}
+.activity-actions .secondary-button{background:#edf5ff;border:2px solid #c9ddef;color:#345b7b}
+.activity-view>.gentle-note{display:none}
+.visual-block{width:clamp(34px,4vw,58px);height:clamp(34px,4vw,58px);border:3px solid #bd7440;border-radius:13px;background:radial-gradient(circle at 30% 25%,#ffe2ad 0 12%,#e9a65d 40%,#c97a3d 100%);box-shadow:inset -5px -6px #a85f35,0 4px 0 #d9c2a8}
+.visual-block.green{border-color:#4c9b51;border-radius:50%;background:radial-gradient(circle at 30% 25%,#e5ffb8 0 10%,#91d85c 42%,#48a84d 100%);box-shadow:inset -5px -6px #398a43,0 4px 0 #d9e7cf}
+.visual-block.blue{border-color:#438db0;border-radius:50%;background:radial-gradient(circle at 30% 25%,#d5f9ff 0 10%,#73cde8 42%,#388dbd 100%);box-shadow:inset -5px -6px #327da6,0 4px 0 #d1e3ef}
+.visual-caption{font-size:clamp(16px,1.6vw,21px);font-weight:900;color:#365a73;text-align:center;margin:5px 0 14px}
+.visual-equation{font-size:clamp(17px,1.8vw,23px);font-weight:900;color:#41657c;text-align:center;margin-top:14px}
+.visual-number-cards,.visual-recipe,.visual-money{display:flex;justify-content:center;align-items:stretch;gap:12px;flex-wrap:wrap}
+.visual-card{min-width:100px;padding:14px;border-radius:18px;background:linear-gradient(145deg,#fff,#eef7ff);border:2px solid #cfe4f2;box-shadow:0 5px 0 #d7e5ee;display:grid;justify-items:center;gap:5px}
+.visual-emoji{font-size:clamp(32px,4vw,52px)}
+.visual-card small{font-size:12px;color:#5b7588;font-weight:800}
+.visual-card strong{font-size:clamp(23px,3vw,34px);color:#315c7a}
+.visual-array,.visual-groups,.visual-halves,.visual-counters{gap:10px}
+.manipulative{padding:15px;border:2px solid #e4d6f5;border-radius:18px;background:#fbf7ff}
+.manip-title{font-size:15px;color:#654c8c}
+.manip-controls button{min-height:42px;border-radius:12px}
+@media(max-width:760px){
+ .activity-view{padding:8px 8px 14px;gap:0}
+ .activity-top{margin-bottom:7px;min-height:42px}
+ .activity-progress-label{gap:4px}
+ .activity-progress-label #activityStep,.activity-progress-label #activityTopic{font-size:11px;padding:6px 8px}
+ .activity-track{margin-bottom:8px}
+ .activity-card{grid-template-columns:minmax(0,1fr);grid-template-areas:"heading" "prompt" "visual" "answer" "hint" "feedback" "actions";gap:10px;padding:13px;border-width:3px;border-radius:22px}
+ .question-heading{gap:11px;margin:0;padding-bottom:9px}
+ .question-heading .activity-badge{flex-basis:52px;width:52px;height:52px;font-size:28px;border-radius:16px}
+ .activity-card h1{font-size:24px}
+ .question-heading-copy .eyebrow{font-size:10px}
+ .question-prompt-wrap,.question-visual-wrap,.question-answer-wrap{padding:13px;border-radius:17px}
+ .question-prompt{font-size:19px;line-height:1.4}
+ .question-visual-wrap{min-height:190px}
+ .visual-area{min-height:125px;gap:8px}
+ .visual-block{width:35px;height:35px}
+ .answer-option{min-width:calc(33.333% - 9px);min-height:62px;padding:8px;font-size:25px;border-radius:15px}
+ .answer-input{min-height:62px;font-size:25px}
+ .answer-instruction{font-size:13px}
+ .activity-actions{display:grid;grid-template-columns:1fr;gap:8px}
+ .activity-actions button{width:100%;min-width:0;min-height:54px}
+ .hint-area{margin:0}
+}
+@media(max-height:760px) and (min-width:761px){
+ .activity-view{padding-top:9px;padding-bottom:10px}
+ .activity-card{gap:10px;padding:16px 22px}
+ .question-heading .activity-badge{width:54px;height:54px;flex-basis:54px}
+ .question-visual-wrap{min-height:220px}
+ .visual-area{min-height:145px}
+}
+@media(prefers-reduced-motion:reduce){.activity-view *{scroll-behavior:auto!important;transition:none!important}}
