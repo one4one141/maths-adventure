@@ -247,6 +247,7 @@ function renderAdventure(){
  $("questStatus").textContent=completed?"Quest complete — "+region.reward+" earned!":"Solve this area's challenge to earn 2 crystals.";
  $("startQuest").textContent=completed?"Quest completed":"Start quest";$("startQuest").disabled=completed;
  $("questChallenge").classList.add("hidden");
+ const costs={mushroom:3,lantern:6,portal:8};$("blockPicker").querySelectorAll("[data-block]").forEach(button=>{const cost=costs[button.dataset.block];button.disabled=!!cost&&a.gems<cost;});
 }
 function moveExplorer(dx,dy){
  const player=state.adventure.player||{x:0,y:0};player.x=Math.max(0,Math.min(7,player.x+dx));player.y=Math.max(0,Math.min(5,player.y+dy));state.adventure.player=player;
