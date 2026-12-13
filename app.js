@@ -291,7 +291,6 @@ $("explainButton").addEventListener("click",()=>{showFeedback(currentQuestion.ex
 $("rewardLock").addEventListener("click",showGame);$("gameHome").addEventListener("click",()=>{$("gameView").classList.add("hidden");$("mainContent").classList.remove("hidden");renderDashboard();});
 
 $("regionPicker").addEventListener("click",e=>{const b=e.target.closest("[data-region]");if(b)selectRegion(b.dataset.region);});
-$("adventureMap").addEventListener("keydown",e=>{const moves={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};if(moves[e.key]){e.preventDefault();moveExplorer(...moves[e.key]);}});
 window.addEventListener("keydown",e=>{if($("gameView").classList.contains("hidden")||!$("questChallenge").classList.contains("hidden")||e.target.matches("input,textarea,select"))return;const moves={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};if(moves[e.key]){e.preventDefault();moveExplorer(...moves[e.key]);}});
 $("gameView").querySelector(".move-controls").addEventListener("click",e=>{const b=e.target.closest("[data-move]");if(!b)return;const moves={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};moveExplorer(...moves[b.dataset.move]);});
 $("startQuest").addEventListener("click",startMathQuest);$("checkQuest").addEventListener("click",checkMathQuest);
