@@ -14,3 +14,4 @@ self.addEventListener("fetch",event=>{
   }).catch(()=>caches.match("./index.html"));
  }));
 });
+self.addEventListener("message",event=>{if(event.data&&event.data.type==="SKIP_WAITING")self.skipWaiting();});
