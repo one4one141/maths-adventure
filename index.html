@@ -93,12 +93,25 @@
       </div>
       <div class="activity-track"><div id="activityBar"></div></div>
       <article class="activity-card panel">
-        <div class="activity-badge" id="activityBadge">🧱</div>
-        <p class="eyebrow" id="activityType">BUILDING BLOCKS</p>
-        <h1 id="questionTitle">Let's build something!</h1>
-        <p class="question-prompt" id="questionPrompt"></p>
-        <div id="visualArea" class="visual-area"></div>
-        <div id="answerArea" class="answer-area"></div>
+        <div class="question-heading">
+          <div class="activity-badge" id="activityBadge">🧱</div>
+          <div class="question-heading-copy">
+            <p class="eyebrow" id="activityType">BUILDING BLOCKS</p>
+            <h1 id="questionTitle">Let's build something!</h1>
+          </div>
+        </div>
+        <div class="question-prompt-wrap">
+          <span class="content-label">YOUR CHALLENGE</span>
+          <p class="question-prompt" id="questionPrompt"></p>
+        </div>
+        <section class="question-visual-wrap" aria-label="Maths picture or activity">
+          <span class="content-label">LET'S LOOK AT IT</span>
+          <div id="visualArea" class="visual-area"></div>
+        </section>
+        <section class="question-answer-wrap" aria-label="Your answer">
+          <span class="content-label">YOUR TURN</span>
+          <div id="answerArea" class="answer-area"></div>
+        </section>
         <div class="hint-area" id="hintArea">
           <button class="hint-button" id="hintButton">💡 Give me a hint</button>
           <div id="hintText" class="hint-text hidden"></div>
