@@ -264,7 +264,7 @@ function startMathQuest(){
  else if(age==="7-11"){x=3+Math.floor(Math.random()*8);y=2+Math.floor(Math.random()*6);prompt="A builder places "+x+" rows of "+y+" blocks. How many blocks are there altogether?";answer=x*y;}
  else if(age==="11-14"){x=20+Math.floor(Math.random()*80);y=5+Math.floor(Math.random()*6)*5;prompt="A crystal is worth "+x+" points. You collect "+y+"% of its value. How many points is that?";answer=x*y/100;}
  else if(age==="14-16"){x=4+Math.floor(Math.random()*9);y=3+Math.floor(Math.random()*8);prompt="A square garden has sides of "+x+" metres. What is its area?";answer=x*x;}
- else{x=3+Math.floor(Math.random()*9);y=2+Math.floor(Math.random()*8);prompt="A map scale is 1 cm to "+x+" km. A route is "+y+" cm long. How many kilometres is it?";answer=x*y;}
+ else if(age==="16+"){x=3+Math.floor(Math.random()*9);y=2+Math.floor(Math.random()*8);prompt="A map scale is 1 cm to "+x+" km. A route is "+y+" cm long. How many kilometres is it?";answer=x*y;}else{x=4;y=3;prompt="A path is 4 km long. You walk 3 km. How many kilometres are left?";answer=1;}
  questNumbers={answer};
  $("questPrompt").textContent=prompt;$("questAnswer").value="";$("questFeedback").textContent="";$("questChallenge").classList.remove("hidden");$("questAnswer").focus();
 }
