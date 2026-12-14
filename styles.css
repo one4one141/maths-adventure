@@ -443,3 +443,17 @@ body.reduce-motion .explorer-avatar.walking .avatar-body,body.reduce-motion .exp
 .drop-group small{font-size:10px;color:#66869b}
 .share-finished{font-weight:900;color:#468256;padding:12px}
 @media(max-width:600px){.count-objects{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.count-object{border-radius:14px}.drop-group{min-height:90px;padding:7px}}
+
+/* Guided worked examples and drag-and-drop learning */
+.demo-panel{grid-area:feedback;width:100%;max-width:none;padding:clamp(16px,2vw,24px);border:3px solid #e6bb55;border-radius:20px;background:linear-gradient(145deg,#fff8dc,#fff);box-shadow:0 5px 0 #f0dfae;text-align:center}
+.demo-heading{font-size:clamp(17px,2vw,22px);font-weight:950;color:#8a6522;margin-bottom:9px}
+.demo-step{font-size:clamp(18px,2.2vw,26px);font-weight:850;line-height:1.5;color:#38556a;margin:8px auto;max-width:850px}
+.demo-progress{font-size:12px;font-weight:800;color:#8b7546;margin:8px}
+.demo-next{min-height:48px;padding:10px 20px;border:2px solid #e8c96d;border-radius:14px;background:#fff;color:#76591e;font-weight:900}
+.demo-appear{animation:demo-pop .35s cubic-bezier(.2,.8,.2,1) both}
+@keyframes demo-pop{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.share-pick[draggable=true]{cursor:grab;touch-action:manipulation}
+.share-pick[draggable=true]:active{cursor:grabbing}
+.drop-group{transition:background .15s,border-color .15s,transform .15s}
+.drop-group:focus-visible,.drop-group:hover{background:#e4f4ff;border-color:#4c94c8;transform:translateY(-2px)}
+@media(prefers-reduced-motion:reduce){.demo-appear{animation:none!important}.drop-group{transition:none!important}}
