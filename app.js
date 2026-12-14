@@ -205,7 +205,7 @@ function checkAnswer(){
 }
 function startGuidedDemo(){
  const explanation=currentQuestion.explain||currentQuestion.hint||"Take one small step at a time.";
- demoSteps=explanation.split(/(?<=[.!?])\\s+/).filter(Boolean);
+ demoSteps=explanation.split(/(?<=[.!?])\s+/).filter(Boolean);
  if(!demoSteps.length)demoSteps=[explanation];
  demoIndex=0;$("feedback").classList.add("hidden");$("demoPanel").classList.remove("hidden");
  $("demoPanel").classList.remove("demo-appear");void $("demoPanel").offsetWidth;$("demoPanel").classList.add("demo-appear");
