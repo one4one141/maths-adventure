@@ -457,3 +457,36 @@ body.reduce-motion .explorer-avatar.walking .avatar-body,body.reduce-motion .exp
 .drop-group{transition:background .15s,border-color .15s,transform .15s}
 .drop-group:focus-visible,.drop-group:hover{background:#e4f4ff;border-color:#4c94c8;transform:translateY(-2px)}
 @media(prefers-reduced-motion:reduce){.demo-appear{animation:none!important}.drop-group{transition:none!important}}
+
+/* Age-aware question presentation — v16 */
+.activity-view{--age-accent:#63a875;--age-soft:#eff8ed;--age-ink:#315641}
+.activity-view .activity-card{border-top:7px solid var(--age-accent)}
+.activity-view .question-heading .activity-badge{background:var(--age-soft);box-shadow:inset 0 -4px color-mix(in srgb,var(--age-accent) 24%,white)}
+.activity-view .content-label{color:var(--age-ink)}
+.activity-view .question-prompt-wrap{background:var(--age-soft);border-color:color-mix(in srgb,var(--age-accent) 24%,white)}
+.activity-view .answer-option{border-color:color-mix(in srgb,var(--age-accent) 32%,white);box-shadow:0 4px 0 color-mix(in srgb,var(--age-accent) 20%,white)}
+.activity-view .answer-option.chosen{background:var(--age-soft);border-color:var(--age-accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--age-accent) 15%,transparent)}
+.activity-view.age-little{--age-accent:#e78b4e;--age-soft:#fff3e7;--age-ink:#94512e}
+.activity-view.age-little .activity-card{border-radius:28px}
+.activity-view.age-little .question-heading .activity-badge{width:76px;height:76px;flex-basis:76px;font-size:42px;border-radius:24px}
+.activity-view.age-little .question-prompt{font-size:clamp(22px,3vw,30px);line-height:1.45}
+.activity-view.age-little .answer-option{min-height:82px;min-width:120px;border-radius:22px;font-size:clamp(25px,3vw,34px);background:linear-gradient(180deg,#fff,#fff8f0);box-shadow:0 6px 0 #f1d7c3}
+.activity-view.age-little .content-label{font-size:12px;letter-spacing:1.25px}
+.activity-view.age-primary{--age-accent:#63a875;--age-soft:#eff8ed;--age-ink:#315641}
+.activity-view.age-primary .answer-option{min-height:68px;font-size:24px;border-radius:18px}
+.activity-view.age-quest{--age-accent:#6b9dcc;--age-soft:#edf5fc;--age-ink:#345c7d}
+.activity-view.age-quest .question-prompt{font-size:clamp(19px,2.5vw,24px)}
+.activity-view.age-quest .question-visual-wrap{background:#f2f7fc}
+.activity-view.age-gcse{--age-accent:#8a83bb;--age-soft:#f3f1fb;--age-ink:#514b80}
+.activity-view.age-gcse .question-prompt-wrap{border-left:5px solid var(--age-accent)}
+.activity-view.age-gcse .answer-input{font-variant-numeric:tabular-nums;letter-spacing:.4px}
+.activity-view.age-expert{--age-accent:#4d8e91;--age-soft:#edf7f6;--age-ink:#315f61}
+.activity-view.age-expert .question-prompt-wrap{background:#f6faf9}
+.activity-view.age-expert .content-label{letter-spacing:1.5px}
+.activity-view.age-expert .answer-option{min-height:56px;font-size:18px}
+.activity-view .answer-option:focus-visible,.activity-view .answer-input:focus-visible{outline:4px solid color-mix(in srgb,var(--age-accent) 35%,transparent);outline-offset:3px}
+@media(max-width:600px){
+ .activity-view.age-little .question-heading .activity-badge{width:62px;height:62px;flex-basis:62px;font-size:34px}
+ .activity-view.age-little .answer-option{min-height:72px;min-width:calc(50% - 6px);font-size:25px}
+ .activity-view.age-expert .question-prompt{font-size:18px}
+}
