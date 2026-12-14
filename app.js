@@ -4,7 +4,7 @@ const $ = (id) => document.getElementById(id);
 const STORE = "mathsAdventure.v1";
 const todayKey = () => new Date().toLocaleDateString("en-CA");
 const defaultState = {age:"7-11",days:{},settings:{softMode:false,largeText:false,reduceMotion:false,readAloud:false,soundEffects:false},world:Array(100).fill(""),adventure:{gems:0,unlocked:["meadow"],completedQuests:[],collected:{},player:{x:0,y:0},resources:[]}};
-let state = loadState(), activeDate = todayKey(), monthCursor = new Date(), currentIndex = 0, currentQuestion = null, selectedAnswer = null, chosenBlock = "grass", deferredInstall = null, swRegistration = null, updateInProgress = false;
+let state = loadState(), activeDate = todayKey(), monthCursor = new Date(), currentIndex = 0, currentQuestion = null, selectedAnswer = null, chosenBlock = "grass", deferredInstall = null, swRegistration = null, updateInProgress = false, demoSteps = [], demoIndex = 0;
 const bands = {
  "4-7": {name:"Little Explorers",topics:["Counting","Number bonds","Adding","Shapes","Patterns","Comparing","Taking away","Measures"],max:10},
  "7-11": {name:"World Builders",topics:["Addition","Subtraction","Multiplication","Division","Fractions","Decimals","Measures","Geometry","Time","Money"],max:100},
@@ -144,7 +144,7 @@ function renderManipulative(q){
  if(config.kind==="count")html='<div class="manipulative count-game" data-kind="count"><div class="manip-title">🍓 '+config.label+'</div><div class="count-objects" id="countObjects"></div><div class="count-progress" id="countProgress">0 of '+config.total+' counted</div><button type="button" class="count-reset" data-count-reset>Start again</button><small>Tap each picture. Watch your count grow!</small></div>';
  if(config.kind==="stepper")html='<div class="manipulative" data-kind="stepper" data-value="'+config.start+'"><div class="manip-title">👐 '+config.label+'</div><div class="manip-blocks" id="manipBlocks"></div><div class="manip-controls"><button type="button" data-step="-1" aria-label="Remove one">−</button><strong id="manipValue">'+config.start+'</strong><button type="button" data-step="1" aria-label="Add one">+</button></div><small>Change the amount one block at a time.</small></div>';
  if(config.kind==="array")html='<div class="manipulative" data-kind="array" data-rows="1" data-cols="1"><div class="manip-title">🧱 '+config.label+'</div><div class="manip-array" id="manipArray"></div><div class="manip-controls"><button type="button" data-dim="rows" data-step="-1">− row</button><strong id="manipValue">1 × 1</strong><button type="button" data-dim="rows" data-step="1">+ row</button><button type="button" data-dim="cols" data-step="-1">− each</button><button type="button" data-dim="cols" data-step="1">+ each</button><button type="button" data-array-confirm>Use this array</button></div><small>Build the array, then use it as your answer.</small></div>';
- if(config.kind==="share")html='<div class="manipulative" data-kind="share"><div class="manip-title">🧺 '+config.label+'</div><div class="share-pile" id="sharePile"></div><div class="share-groups" id="shareGroups"></div><div class="manip-controls"><button type="button" data-share="reset">Start again</button></div><small id="shareStatus">Pick up a block, then tap a group to place it.</small></div>';
+ if(config.kind==="share")html='<div class="manipulative" data-kind="share"><div class="manip-title">🧺 '+config.label+'</div><div class="share-pile" id="sharePile"></div><div class="share-groups" id="shareGroups"></div><div class="manip-controls"><button type="button" data-share="reset">Start again</button></div><small id="shareStatus">Drag a block into a group, or tap to pick it up and tap a group.</small></div>';
  if(config.kind==="halves")html='<div class="manipulative" data-kind="halves"><div class="manip-title">🍕 '+config.label+'</div><div class="half-trays"><div><b>Half A <span id="halfACount">0</span></b><div class="half-tray" id="halfA"></div></div><div><b>Half B <span id="halfBCount">0</span></b><div class="half-tray" id="halfB"></div></div></div><div class="manip-controls"><button type="button" data-half="A">Put next block in A</button><button type="button" data-half="B">Put next block in B</button><button type="button" data-half="reset">Start again</button></div><small id="halfStatus">Choose which half gets each block.</small></div>';
  if(config.kind==="area")html='<div class="manipulative" data-kind="area"><div class="manip-title">📐 '+config.label+'</div><div class="area-tiles" id="areaTiles"></div><div class="manip-controls"><strong id="manipValue">0 counted</strong><button type="button" data-area="reset">Reset count</button></div><small>Tap each square once to count it.</small></div>';
  const wrap=document.createElement("div");wrap.innerHTML=html;area.append(wrap.firstElementChild);
@@ -161,8 +161,8 @@ function renderManipulative(q){
   draw();selectedAnswer=null;model.addEventListener("click",e=>{const b=e.target.closest("[data-dim]");if(b){const k=b.dataset.dim;model.dataset[k]=Math.max(1,Math.min(12,Number(model.dataset[k])+Number(b.dataset.step)));draw();selectedAnswer=null;return;}if(e.target.closest("[data-array-confirm]")){selectedAnswer=Number(model.dataset.rows)*Number(model.dataset.cols);$("manipValue").textContent=model.dataset.rows+" × "+model.dataset.cols+" = "+selectedAnswer+" ✓";}});
  }else if(config.kind==="share"){
   const groups=Array(config.groups).fill(0);let placed=0,activeBlock=false;
-  const draw=()=>{$("sharePile").innerHTML=activeBlock?'<button type="button" class="share-pick selected" data-pick-block>🧱 Ready to place</button>':(placed<config.total?'<button type="button" class="share-pick" data-pick-block>🧱 Pick up a block</button>':'<span class="share-finished">All blocks placed!</span>');$("shareGroups").innerHTML=groups.map((n,i)=>'<button type="button" class="share-group drop-group" data-drop-group="'+i+'"><b>Group '+(i+1)+'</b><span>'+Array.from({length:n},block).join("")+'</span><strong>'+n+'</strong><small>Tap to place here</small></button>').join("");$("shareStatus").textContent=activeBlock?"Now tap the group where this block belongs.":placed===config.total?"All blocks shared. Are the groups equal?":(config.total-placed)+" blocks left to place.";selectedAnswer=placed===config.total&&groups.every(n=>n===groups[0])?groups[0]:null;};
-  draw();model.addEventListener("click",e=>{if(e.target.closest("[data-share=reset]")){groups.fill(0);placed=0;activeBlock=false;draw();return;}if(e.target.closest("[data-pick-block]")&&!activeBlock&&placed<config.total){activeBlock=true;draw();return;}const target=e.target.closest("[data-drop-group]");if(target&&activeBlock){groups[Number(target.dataset.dropGroup)]++;placed++;activeBlock=false;draw();}});
+  const draw=()=>{$("sharePile").innerHTML=activeBlock?'<button type="button" class="share-pick selected" draggable="true" data-pick-block>🧱 Ready to place</button>':(placed<config.total?'<button type="button" class="share-pick" draggable="true" data-pick-block>🧱 Drag me to a group</button>':'<span class="share-finished">All blocks placed!</span>');$("shareGroups").innerHTML=groups.map((n,i)=>'<button type="button" class="share-group drop-group" data-drop-group="'+i+'"><b>Group '+(i+1)+'</b><span>'+Array.from({length:n},block).join("")+'</span><strong>'+n+'</strong><small>Drop a block here</small></button>').join("");$("shareStatus").textContent=activeBlock?"Now tap the group where this block belongs.":placed===config.total?"All blocks shared. Are the groups equal?":(config.total-placed)+" blocks left to place.";selectedAnswer=placed===config.total&&groups.every(n=>n===groups[0])?groups[0]:null;};
+  draw();model.addEventListener("dragstart",e=>{if(e.target.closest("[data-pick-block]")&&placed<config.total){e.dataTransfer.setData("text/plain","minemath-block");e.dataTransfer.effectAllowed="move";activeBlock=true;}});model.addEventListener("dragover",e=>{if(e.target.closest("[data-drop-group]")){e.preventDefault();e.dataTransfer.dropEffect="move";}});model.addEventListener("drop",e=>{const target=e.target.closest("[data-drop-group]");if(!target)return;e.preventDefault();if(placed<config.total){groups[Number(target.dataset.dropGroup)]++;placed++;activeBlock=false;draw();}});model.addEventListener("click",e=>{if(e.target.closest("[data-share=reset]")){groups.fill(0);placed=0;activeBlock=false;draw();return;}if(e.target.closest("[data-pick-block]")&&!activeBlock&&placed<config.total){activeBlock=true;draw();return;}const target=e.target.closest("[data-drop-group]");if(target&&activeBlock){groups[Number(target.dataset.dropGroup)]++;placed++;activeBlock=false;draw();}});
  }else if(config.kind==="halves"){
   const halves={A:0,B:0};let placed=0;
   const draw=()=>{$("halfA").innerHTML=Array.from({length:halves.A},block).join("");$("halfB").innerHTML=Array.from({length:halves.B},block).join("");$("halfACount").textContent=halves.A;$("halfBCount").textContent=halves.B;$("halfStatus").textContent=placed===config.total?(halves.A===halves.B?"Great work — both halves are equal!":"The halves are different sizes. Try again."):(config.total-placed)+" blocks left to place.";selectedAnswer=placed===config.total&&halves.A===halves.B?halves.A:null;};
@@ -177,7 +177,7 @@ function renderQuestion(){
  const q=makeQuestion(currentIndex,activeDate),data=dayData(activeDate);currentQuestion=q;selectedAnswer=null;
  $("activityStep").textContent=`Activity ${currentIndex+1} of 20`;$("activityTopic").textContent=q.topic;$("activityBar").style.width=(data.done.length/20*100)+"%";
  $("activityBadge").textContent=q.icon;$("activityType").textContent=q.topic.toUpperCase();$("questionTitle").textContent=["Let's try this!","A little building challenge","Can you work it out?","Let's explore numbers!"][currentIndex%4];$("questionPrompt").textContent=q.prompt;
- $("visualArea").innerHTML=visualForQuestion(q);renderManipulative(q);$("hintText").classList.add("hidden");$("hintText").textContent=q.hint;$("feedback").className="feedback hidden";$("checkAnswer").classList.remove("hidden");$("nextActivity").classList.add("hidden");
+ $("visualArea").innerHTML=visualForQuestion(q);renderManipulative(q);$("demoPanel").classList.add("hidden");$("demoStep").textContent="";$("demoProgress").textContent="";$("demoNext").textContent="Show next step →";demoSteps=[];demoIndex=0;$("hintText").classList.add("hidden");$("hintText").textContent=q.hint;$("feedback").className="feedback hidden";$("checkAnswer").classList.remove("hidden");$("nextActivity").classList.add("hidden");
  $("hintButton").disabled=false;
  const area=$("answerArea");area.innerHTML="";
  const answerLabel=document.createElement("p");answerLabel.className="answer-instruction";answerLabel.textContent=q.options?"Choose the answer that feels right.":"Take your time and write your answer below.";area.append(answerLabel);
@@ -202,6 +202,23 @@ function checkAnswer(){
   $("checkAnswer").textContent="Try again →";
  }
  save();
+}
+function startGuidedDemo(){
+ const explanation=currentQuestion.explain||currentQuestion.hint||"Take one small step at a time.";
+ demoSteps=explanation.split(/(?<=[.!?])\\s+/).filter(Boolean);
+ if(!demoSteps.length)demoSteps=[explanation];
+ demoIndex=0;$("feedback").classList.add("hidden");$("demoPanel").classList.remove("hidden");
+ $("demoPanel").classList.remove("demo-appear");void $("demoPanel").offsetWidth;$("demoPanel").classList.add("demo-appear");
+ showGuidedDemoStep();if(state.settings.readAloud)speak(demoSteps[0]);
+}
+function showGuidedDemoStep(){
+ $("demoStep").textContent=demoSteps[demoIndex]||"Well done. You've worked through the example!";
+ $("demoProgress").textContent="Step "+(demoIndex+1)+" of "+demoSteps.length;
+ $("demoNext").textContent=demoIndex>=demoSteps.length-1?"Let's try it!":"Show next step →";
+}
+function advanceGuidedDemo(){
+ if(demoIndex<demoSteps.length-1){demoIndex++;showGuidedDemoStep();if(state.settings.readAloud)speak(demoSteps[demoIndex]);}
+ else{$("demoPanel").classList.add("hidden");$("answerInput")?.focus();}
 }
 function showFeedback(msg,type){$("feedback").textContent=msg;$("feedback").className=`feedback ${type}`;}
 function showCompletion(){
@@ -289,7 +306,8 @@ $("backHome").addEventListener("click",()=>{$("activityView").classList.add("hid
 $("pauseActivity").addEventListener("click",()=>{$("activityView").classList.add("hidden");$("mainContent").classList.remove("hidden");renderDashboard();});
 $("hintButton").addEventListener("click",()=>{$("hintText").classList.remove("hidden");if(state.settings.readAloud)speak(currentQuestion.hint);});
 $("checkAnswer").addEventListener("click",checkAnswer);$("nextActivity").addEventListener("click",nextActivity);
-$("explainButton").addEventListener("click",()=>{showFeedback(currentQuestion.explain,"try");if(state.settings.readAloud)speak(currentQuestion.explain);});
+$("explainButton").addEventListener("click",startGuidedDemo);
+$("demoNext").addEventListener("click",advanceGuidedDemo);
 $("rewardLock").addEventListener("click",showGame);$("gameHome").addEventListener("click",()=>{$("gameView").classList.add("hidden");$("mainContent").classList.remove("hidden");renderDashboard();});
 
 $("regionPicker").addEventListener("click",e=>{const b=e.target.closest("[data-region]");if(b)selectRegion(b.dataset.region);});
